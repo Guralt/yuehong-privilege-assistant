@@ -127,9 +127,9 @@ object BinderDistributor {
             DeviceIdleControllerApis.addPowerSaveTempWhitelistApp(
                 packageName, 30_000L, userId, 316, "shell"
             )
-            LOGGER.v("Added %2$s of user %1$d to the battery optimization temporary whitelist for 30 seconds", userId, packageName)
+            LOGGER.v("Added %2\$s of user %1\$d to the battery optimization temporary whitelist for 30 seconds", userId, packageName)
         } catch (tr: Throwable) {
-            LOGGER.e(tr, "Failed to add %2$s of user %1$d to the battery optimization temporary whitelist", userId, packageName)
+            LOGGER.e(tr, "Failed to add %2\$s of user %1\$d to the battery optimization temporary whitelist", userId, packageName)
         }
 
         val name = "$packageName$providerSuffix"
@@ -145,7 +145,7 @@ object BinderDistributor {
             if (!provider.asBinder().pingBinder()) {
                 LOGGER.e("%sProvider is invalid: %s, userId=%d", logPrefix, name, userId)
                 if (retry && onRetry != null) {
-                    LOGGER.w("Retrying sending %3$sBinder to %2$s of user %1$d", userId, packageName, logPrefix)
+                    LOGGER.w("Retrying sending %3\$sBinder to %2\$s of user %1\$d", userId, packageName, logPrefix)
                     Thread.sleep(300)
                     onRetry()
                 }
@@ -157,19 +157,19 @@ object BinderDistributor {
 
             val reply = IContentProviderUtils.callCompat(provider, null, name, "sendBinder", null, extra)
             if (reply != null) {
-                LOGGER.i("Sent %3$sBinder to app %2$s of user %1$d", userId, packageName, logPrefix)
+                LOGGER.i("Sent %3\$sBinder to app %2\$s of user %1\$d", userId, packageName, logPrefix)
                 return true
             }
 
-            LOGGER.w("Failed to send %3$sBinder to app %2$s of user %1$d: Provider returned null", userId, packageName, logPrefix)
+            LOGGER.w("Failed to send %3\$sBinder to app %2\$s of user %1\$d: Provider returned null", userId, packageName, logPrefix)
             if (retry && onRetry != null) {
-                LOGGER.w("Retrying sending %3$sBinder to app %2$s of user %1$d", userId, packageName, logPrefix)
+                LOGGER.w("Retrying sending %3\$sBinder to app %2\$s of user %1\$d", userId, packageName, logPrefix)
                 Thread.sleep(300)
                 onRetry()
             }
             return false
         } catch (tr: Throwable) {
-            LOGGER.e(tr, "Failed to send %3$sBinder to app %2$s of user %1$d", userId, packageName, logPrefix)
+            LOGGER.e(tr, "Failed to send %3\$sBinder to app %2\$s of user %1\$d", userId, packageName, logPrefix)
             return false
         } finally {
             if (provider != null) {
