@@ -71,6 +71,15 @@ def ndkBinDir = {
     new File(resolveNdkDir(), "toolchains/llvm/prebuilt/${prebuilt}/bin")
 }
 
+// The upstream script hardcodes Windows NDK tool names (clang++.exe,
+// llvm-strip.exe, aarch64-linux-android34-clang.cmd, llvm-ar.exe). On a
+// Linux CI host the same tools have no suffix (clang is a .cmd wrapper only
+// on Windows), so resolve the name per host OS. Fork-only Linux CI fix.
+def ndkTool = { String base, String windowsName = null ->
+    def windows = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')
+    windows ? (windowsName ?: "${base}.exe") : base
+}
+
 def resolveCargoExecutable = {
     def executableName = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows') ?
             'cargo.exe' : 'cargo'
@@ -203,7 +212,7 @@ tasks.named('preBuild').configure {
 tasks.register('buildGhostlockNative') {
     description = 'Build the upstream GhostLock native executable with the Android NDK.'
     def ndk = resolveNdkDir()
-    def compiler = new File(ndkBinDir(), 'clang++.exe')
+    def compiler = new File(ndkBinDir(), ndkTool('clang++'))
     def output = new File(nativeBuildDir, 'ghostlock')
     def objectDir = new File(nativeBuildDir, 'obj')
     def targetConfigDefine = '-DTARGET_CONFIG_H=' + '\\' + '"kernel/target.h' + '\\' + '"'
@@ -264,7 +273,7 @@ tasks.register('prepareGhostlockJniLibs', Copy) {
     into generatedArm64JniLibs
     rename { 'libghostlock.so' }
     doLast {
-        def strip = new File(ndkBinDir(), 'llvm-strip.exe')
+        def strip = new File(ndkBinDir(), ndkTool('llvm-strip'))
         def code = new ProcessBuilder(strip.absolutePath, '--strip-all', packagedBinary.absolutePath)
                 .inheritIO().start().waitFor()
         if (code != 0) throw new GradleException("llvm-strip failed with ${code}")
@@ -274,8 +283,8 @@ tasks.register('prepareGhostlockJniLibs', Copy) {
 tasks.register('buildGhostlockExtract', Exec) {
     description = 'Build the upstream Rust OTA/image extractor.'
     def ndkBin = ndkBinDir()
-    def clang = new File(ndkBin, 'aarch64-linux-android34-clang.cmd').absolutePath
-    def ar = new File(ndkBin, 'llvm-ar.exe').absolutePath
+    def clang = new File(ndkBin, ndkTool('aarch64-linux-android34-clang', 'aarch64-linux-android34-clang.cmd')).absolutePath
+    def ar = new File(ndkBin, ndkTool('llvm-ar')).absolutePath
     def cargoCommand = [resolveCargoExecutable()]
     if (useOndk()) cargoCommand << '+ondk'
     cargoCommand.addAll(['build', '--release', '--target', 'aarch64-linux-android'])
