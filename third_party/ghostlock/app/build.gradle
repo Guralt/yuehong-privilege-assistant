@@ -75,9 +75,9 @@ def ndkBinDir = {
 // llvm-strip.exe, aarch64-linux-android34-clang.cmd, llvm-ar.exe). On a
 // Linux CI host the same tools have no suffix (clang is a .cmd wrapper only
 // on Windows), so resolve the name per host OS. Fork-only Linux CI fix.
+def windowsHost = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')
 def ndkTool = { String base, String windowsName = null ->
-    def windows = System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')
-    windows ? (windowsName ?: "${base}.exe") : base
+    windowsHost ? (windowsName ?: "${base}.exe") : base
 }
 
 def resolveCargoExecutable = {
@@ -215,7 +215,12 @@ tasks.register('buildGhostlockNative') {
     def compiler = new File(ndkBinDir(), ndkTool('clang++'))
     def output = new File(nativeBuildDir, 'ghostlock')
     def objectDir = new File(nativeBuildDir, 'obj')
-    def targetConfigDefine = '-DTARGET_CONFIG_H=' + '\\' + '"kernel/target.h' + '\\' + '"'
+    // The Makefile form -DTARGET_CONFIG_H=\"kernel/target.h\" relies on the
+    // shell (or the Windows CRT) to strip the backslashes. ProcessBuilder
+    // passes args verbatim on Linux, so use plain quotes there.
+    def targetConfigDefine = windowsHost ?
+            '-DTARGET_CONFIG_H=' + '\\' + '"kernel/target.h' + '\\' + '"' :
+            '-DTARGET_CONFIG_H="kernel/target.h"'
     def compileFlags = [
             '-O2', '-flto', '-Wall', '-Wextra', '-Wconversion', '-Wsign-conversion',
             '-Wno-unused-parameter', '-Wno-sign-compare', '-Wno-unused-function',
