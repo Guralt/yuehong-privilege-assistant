@@ -1,0 +1,16 @@
+name: Diagnose SDK
+on:
+  workflow_dispatch:
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: List SDK contents
+        run: |
+          ls /usr/local/lib/android/sdk/
+          echo "--- sdkmanager version ---"
+          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --version
+          echo "--- installed ---"
+          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --list_installed 2>/dev/null | head -40
+          echo "--- available platforms/ndk/cmake/build-tools ---"
+          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -iE "platforms;android-3|ndk;|cmake;|build-tools;3" | head -60
