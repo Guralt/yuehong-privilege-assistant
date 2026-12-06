@@ -31,13 +31,13 @@ class ProfileImportManager(private val store: UserProfileStore) {
             val canonical = LegacyProfileConverter.convertIfLegacy(root)
             val release = (canonical["release"] as? String)?.takeIf { it.isNotBlank() }
             if (release == null) {
-                return ImportOutcome.Err("缺少 release 字段（v1 旧格式请使用 kernel_release）")
+                return ImportOutcome.Err("Missing release field (for the v1 legacy format use kernel_release)")
             }
             val doc = ProfileDocument(release = release, fields = canonical)
             val saved = store.save(store.documentFileName(release), doc.toHocon())
             ImportOutcome.Ok(saved.name, doc)
         } catch (e: Exception) {
-            ImportOutcome.Err(e.message ?: "解析失败")
+            ImportOutcome.Err(e.message ?: "Parse failed")
         }
     }
 
@@ -50,7 +50,7 @@ class ProfileImportManager(private val store: UserProfileStore) {
             store.save(name, doc.toHocon())
             ImportOutcome.Ok(name, doc)
         } catch (e: Exception) {
-            ImportOutcome.Err("IMG 解析失败: ${e.message}")
+            ImportOutcome.Err("IMG parse failed: ${e.message}")
         }
     }
 }

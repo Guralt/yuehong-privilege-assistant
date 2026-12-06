@@ -73,9 +73,9 @@ class AdbPairingService : Service() {
     private var pairingFailureRetry: Runnable? = null
 
     private val observer = Observer<Int> { port ->
-        Log.i(tag, "配对服务端口: $port")
+        Log.i(tag, "Pairing service port: $port")
         if (!started) {
-            Log.i(tag, "搜索已停止，忽略配对服务结果")
+            Log.i(tag, "Search stopped, ignoring pairing service result")
             return@Observer
         }
         if (port <= 0) {
@@ -92,9 +92,9 @@ class AdbPairingService : Service() {
             } else {
                 startForeground(notificationId, notification)
             }
-            Log.i(tag, "已更新通知为输入配对码")
+            Log.i(tag, "Updated notification to enter pairing code")
         } catch (e: Exception) {
-            Log.e(tag, "更新通知失败", e)
+            Log.e(tag, "Failed to update notification", e)
             getSystemService(NotificationManager::class.java).notify(notificationId, notification)
 
             val alertNotification = Notification.Builder(this, alertNotificationChannel)
@@ -170,7 +170,7 @@ class AdbPairingService : Service() {
                 startForeground(notificationId, notification)
             }
         } catch (e: Throwable) {
-            Log.e(tag, "启动前台服务失败", e)
+            Log.e(tag, "Failed to start foreground service", e)
 
             if (atLeast31
                 && e is ForegroundServiceStartNotAllowedException) {
@@ -199,7 +199,7 @@ class AdbPairingService : Service() {
         try {
             adbMdns?.stop()
         } catch (e: Exception) {
-            Log.e(tag, "停止搜索失败", e)
+            Log.e(tag, "Failed to stop search", e)
         }
     }
 
@@ -216,7 +216,7 @@ class AdbPairingService : Service() {
 
     private fun onStart(): Notification {
         if (isRunning && started) {
-            Log.i(tag, "服务已在运行，忽略重复启动")
+            Log.i(tag, "Service already running, ignoring duplicate start")
             return searchingNotification
         }
         isRunning = true
@@ -240,7 +240,7 @@ class AdbPairingService : Service() {
     }
 
     private fun onSearchMaxRefresh() {
-        Log.i(tag, "搜索次数已达上限")
+        Log.i(tag, "Search count reached the limit")
         stopSearch()
         val notification = createMaxRefreshNotification()
         try {
@@ -251,7 +251,7 @@ class AdbPairingService : Service() {
                 startForeground(notificationId, notification)
             }
         } catch (e: Exception) {
-            Log.e(tag, "更新前台通知失败", e)
+            Log.e(tag, "Failed to update foreground notification", e)
             getSystemService(NotificationManager::class.java).notify(notificationId, notification)
         }
     }
@@ -289,7 +289,7 @@ class AdbPairingService : Service() {
     private fun handleResult(success: Boolean) {
         retryHandler.post {
             if (success) {
-                Log.i(tag, "配对成功，开始搜索连接服务")
+                Log.i(tag, "Pairing succeeded, starting connection service search")
                 stopSearch()
 
                 val successNotification = Notification.Builder(this, notificationChannel)
@@ -307,20 +307,20 @@ class AdbPairingService : Service() {
                         startForeground(notificationId, successNotification)
                     }
                 } catch (e: Exception) {
-                    Log.e(tag, "更新前台通知失败", e)
+                    Log.e(tag, "Failed to update foreground notification", e)
                 }
 
                 searchConnectService()
             } else {
                 if (searchStoppedByUser) {
-                    Log.i(tag, "搜索已手动停止，忽略配对失败通知")
+                    Log.i(tag, "Search stopped manually, ignoring pairing failure notification")
                     return@post
                 }
 
                 val title = getString(R.string.pairing_failed_retrying)
                 val text = getString(R.string.please_wait_auto_return)
 
-                Log.i(tag, "配对失败，正在重试")
+                Log.i(tag, "Pairing failed, retrying")
 
                 val failureNotification = Notification.Builder(this, notificationChannel)
                     .setSmallIcon(R.drawable.ic_stellar)
@@ -337,14 +337,14 @@ class AdbPairingService : Service() {
                         startForeground(notificationId, failureNotification)
                     }
                 } catch (e: Exception) {
-                    Log.e(tag, "更新前台通知失败", e)
+                    Log.e(tag, "Failed to update foreground notification", e)
                 }
 
                 pairingFailureRetry?.let(retryHandler::removeCallbacks)
                 val retryNotificationRunnable = Runnable {
                     pairingFailureRetry = null
                     if (searchStoppedByUser) {
-                        Log.i(tag, "搜索已手动停止，忽略配对重试通知")
+                        Log.i(tag, "Search stopped manually, ignoring pairing retry notification")
                         return@Runnable
                     }
                     val retryNotification = createManualInputNotification(discoveredPort)
@@ -356,7 +356,7 @@ class AdbPairingService : Service() {
                             startForeground(notificationId, retryNotification)
                         }
                     } catch (e: Exception) {
-                        Log.e(tag, "更新前台通知失败", e)
+                        Log.e(tag, "Failed to update foreground notification", e)
                     }
                 }
                 pairingFailureRetry = retryNotificationRunnable
@@ -367,7 +367,7 @@ class AdbPairingService : Service() {
 
     private fun searchConnectService() {
         val connectObserver = Observer<Int> { port ->
-            Log.i(tag, "连接服务端口: $port")
+            Log.i(tag, "Connection service port: $port")
             if (port <= 0) return@Observer
 
             connectMdns?.destroy()
@@ -381,7 +381,7 @@ class AdbPairingService : Service() {
             AdbMdns.TLS_CONNECT,
             connectObserver,
             onMaxRefresh = {
-                Log.w(tag, "搜索连接服务次数已达上限")
+                Log.w(tag, "Connection service search count reached the limit")
                 onConnectServiceMaxRefresh()
             }
         ).apply { start() }
@@ -389,7 +389,7 @@ class AdbPairingService : Service() {
 
     private fun onConnectServiceFound(port: Int) {
         retryHandler.post {
-            Log.i(tag, "找到连接服务端口: $port")
+            Log.i(tag, "Found connection service port: $port")
 
             val preferences = StellarSettings.getPreferences()
             val tcpipPortEnabled = preferences.getBoolean(StellarSettings.TCPIP_PORT_ENABLED, true)
@@ -399,7 +399,7 @@ class AdbPairingService : Service() {
                 preferences.edit {
                     putString(StellarSettings.TCPIP_PORT, port.toString())
                 }
-                Log.i(tag, "自动设置 TCP 端口: $port")
+                Log.i(tag, "Setting TCP port automatically: $port")
             }
 
             grantSecureSettingsPermission(port)
@@ -429,12 +429,12 @@ class AdbPairingService : Service() {
                     client.connect()
                     val command = "pm grant $packageName android.permission.WRITE_SECURE_SETTINGS"
                     client.shellCommand(command) { output ->
-                        Log.d(tag, "授权命令输出: ${String(output)}")
+                        Log.d(tag, "Authorization command output: ${String(output)}")
                     }
                 }
-                Log.i(tag, "WRITE_SECURE_SETTINGS 权限授权成功")
+                Log.i(tag, "WRITE_SECURE_SETTINGS permission granted successfully")
             } catch (e: Exception) {
-                Log.e(tag, "自动授权 WRITE_SECURE_SETTINGS 失败", e)
+                Log.e(tag, "Failed to auto-grant WRITE_SECURE_SETTINGS", e)
             }
 
             retryHandler.post {
@@ -461,7 +461,7 @@ class AdbPairingService : Service() {
 
     private fun onConnectServiceMaxRefresh() {
         retryHandler.post {
-            Log.w(tag, "连接服务搜索次数已达上限，尝试使用系统端口")
+            Log.w(tag, "Connection service search count reached the limit, trying system port")
 
             val systemPort = roro.stellar.manager.util.EnvironmentUtils.getAdbTcpPort()
             if (systemPort in 1..65535) {

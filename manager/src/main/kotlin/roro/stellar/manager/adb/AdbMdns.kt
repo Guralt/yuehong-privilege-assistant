@@ -55,7 +55,7 @@ class AdbMdns(
             if (serviceFound) return
 
             if (refreshCount >= maxRefreshCount) {
-                Log.v(TAG, "搜索次数已达上限，自动停止")
+                Log.v(TAG, "Search count reached the limit, stopping automatically")
                 stop()
                 onMaxRefresh?.invoke()
                 return
@@ -63,12 +63,12 @@ class AdbMdns(
 
             if (registered && !pendingRestart && !serviceFound && !resolving) {
                 refreshCount++
-                Log.v(TAG, "刷新服务发现 (第${refreshCount}次刷新)")
+                Log.v(TAG, "Refreshing service discovery (refresh #${refreshCount})")
                 pendingRestart = true
                 try {
                     listener?.let { nsdManager.stopServiceDiscovery(it) }
                 } catch (e: Exception) {
-                    Log.e(TAG, "停止服务发现失败", e)
+                    Log.e(TAG, "Failed to stop service discovery", e)
                     pendingRestart = false
                 }
             }
@@ -89,7 +89,7 @@ class AdbMdns(
             executor = Executors.newSingleThreadExecutor()
         }
 
-        onStatusUpdate?.invoke("正在启动服务发现...")
+        onStatusUpdate?.invoke("Starting service discovery...")
         startDiscoveryInternal()
         mainHandler.postDelayed(refreshRunnable, INITIAL_DELAY_MILLIS)
     }
@@ -100,9 +100,9 @@ class AdbMdns(
         try {
             listener = DiscoveryListener(this)
             nsdManager.discoverServices(serviceType, NsdManager.PROTOCOL_DNS_SD, listener)
-            Log.v(TAG, "启动服务发现: $serviceType")
+            Log.v(TAG, "Starting service discovery: $serviceType")
         } catch (e: Exception) {
-            Log.e(TAG, "启动服务发现失败", e)
+            Log.e(TAG, "Failed to start service discovery", e)
             scheduleRetryStart()
         }
     }
@@ -110,11 +110,11 @@ class AdbMdns(
     private fun scheduleRetryStart() {
         if (!running) return
         if (startFailedRetryCount >= MAX_START_RETRY) {
-            Log.e(TAG, "启动服务发现重试次数已达上限")
+            Log.e(TAG, "Service discovery start retries reached the limit")
             return
         }
         startFailedRetryCount++
-        Log.v(TAG, "将在 ${RETRY_DELAY_MILLIS}ms 后重试启动 (第 $startFailedRetryCount 次)")
+        Log.v(TAG, "Will retry starting in ${RETRY_DELAY_MILLIS}ms (attempt $startFailedRetryCount)")
         mainHandler.postDelayed({
             if (running && !registered) {
                 startDiscoveryInternal()
@@ -130,7 +130,7 @@ class AdbMdns(
             try {
                 listener?.let { nsdManager.stopServiceDiscovery(it) }
             } catch (e: Exception) {
-                Log.e(TAG, "停止服务发现失败", e)
+                Log.e(TAG, "Failed to stop service discovery", e)
             }
         }
         listener = null
@@ -198,13 +198,13 @@ class AdbMdns(
                             serviceFound = true
                             mainHandler.removeCallbacks(refreshRunnable)
                             serviceName = resolvedService.serviceName
-                            Log.i(TAG, "已发现服务，停止刷新")
+                            Log.i(TAG, "Service found, stopping refresh")
                             observer.onChanged(resolvedService.port)
                         }
                     }
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "服务验证失败", e)
+                Log.e(TAG, "Service verification failed", e)
             }
         }
     }
@@ -220,13 +220,13 @@ class AdbMdns(
 
     internal class DiscoveryListener(private val adbMdns: AdbMdns) : NsdManager.DiscoveryListener {
         override fun onDiscoveryStarted(serviceType: String) {
-            Log.v(TAG, "发现已开始: $serviceType")
+            Log.v(TAG, "Discovery started: $serviceType")
             adbMdns.startFailedRetryCount = 0
             adbMdns.onDiscoveryStart()
         }
 
         override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
-            Log.e(TAG, "开始发现失败: $serviceType, errorCode=$errorCode")
+            Log.e(TAG, "Failed to start discovery: $serviceType, errorCode=$errorCode")
             adbMdns.registered = false
             if (Build.VERSION.SDK_INT >= 37 && errorCode == NsdManager.FAILURE_PERMISSION_DENIED) {
                 adbMdns.stop()
@@ -237,12 +237,12 @@ class AdbMdns(
         }
 
         override fun onDiscoveryStopped(serviceType: String) {
-            Log.v(TAG, "发现已停止: $serviceType")
+            Log.v(TAG, "Discovery stopped: $serviceType")
             adbMdns.onDiscoveryStop()
         }
 
         override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
-            Log.e(TAG, "停止发现失败: $serviceType, errorCode=$errorCode")
+            Log.e(TAG, "Failed to stop discovery: $serviceType, errorCode=$errorCode")
             adbMdns.registered = false
             adbMdns.pendingRestart = false
             if (adbMdns.running) {
@@ -255,24 +255,24 @@ class AdbMdns(
         }
 
         override fun onServiceFound(serviceInfo: NsdServiceInfo) {
-            Log.v(TAG, "发现服务: ${serviceInfo.serviceName}")
+            Log.v(TAG, "Discovered service: ${serviceInfo.serviceName}")
             adbMdns.onServiceFound(serviceInfo)
         }
 
         override fun onServiceLost(serviceInfo: NsdServiceInfo) {
-            Log.v(TAG, "服务丢失: ${serviceInfo.serviceName}")
+            Log.v(TAG, "Service lost: ${serviceInfo.serviceName}")
             adbMdns.onServiceLost(serviceInfo)
         }
     }
 
     internal class ResolveListener(private val adbMdns: AdbMdns) : NsdManager.ResolveListener {
         override fun onResolveFailed(nsdServiceInfo: NsdServiceInfo, i: Int) {
-            Log.e(TAG, "解析服务失败: ${nsdServiceInfo.serviceName}, errorCode=$i")
+            Log.e(TAG, "Failed to resolve service: ${nsdServiceInfo.serviceName}, errorCode=$i")
             adbMdns.resolving = false
         }
 
         override fun onServiceResolved(nsdServiceInfo: NsdServiceInfo) {
-            Log.v(TAG, "解析服务成功: ${nsdServiceInfo.serviceName}, host=${nsdServiceInfo.host}, port=${nsdServiceInfo.port}")
+            Log.v(TAG, "Resolved service successfully: ${nsdServiceInfo.serviceName}, host=${nsdServiceInfo.host}, port=${nsdServiceInfo.port}")
             adbMdns.resolving = false
             adbMdns.onServiceResolved(nsdServiceInfo)
         }

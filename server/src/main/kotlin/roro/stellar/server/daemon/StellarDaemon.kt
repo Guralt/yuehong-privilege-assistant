@@ -14,18 +14,18 @@ object StellarDaemon {
         val targetPid = args[0].toIntOrNull() ?: return
         val startCommand = args.drop(1).joinToString(" ")
 
-        Log.i(TAG, "守护进程已启动，监控 stellar_server PID: $targetPid")
+        Log.i(TAG, "Daemon started, monitoring stellar_server PID: $targetPid")
 
         while (true) {
             try {
                 if (!isProcessAlive(targetPid)) {
-                    Log.w(TAG, "检测到目标进程死亡，执行启动命令")
+                    Log.w(TAG, "Target process death detected, running start command")
                     Runtime.getRuntime().exec(arrayOf("sh", "-c", startCommand))
                     break
                 }
                 Thread.sleep(5000)
             } catch (e: Exception) {
-                Log.e(TAG, "守护进程错误", e)
+                Log.e(TAG, "Daemon error", e)
             }
         }
     }

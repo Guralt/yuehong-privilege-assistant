@@ -52,7 +52,7 @@ open class ClientRecord(
             app.dispatchRequestPermissionResult(requestCode, Bundle().apply {
                 putBoolean(ShizukuApiConstants.REQUEST_PERMISSION_REPLY_ALLOWED, allowed)
             })
-            LOGGER.i("已通知 Shizuku 客户端权限结果: uid=$uid, pid=$pid, allowed=$allowed")
+            LOGGER.i("Notified Shizuku client of permission result: uid=$uid, pid=$pid, allowed=$allowed")
 
             if (allowed) {
                 val replyServerVersion = if (apiVersion == -1) 12 else ShizukuApiConstants.SERVER_VERSION
@@ -64,7 +64,7 @@ open class ClientRecord(
                     putBoolean(ShizukuApiConstants.BindApplication.PERMISSION_GRANTED, true)
                     putBoolean(ShizukuApiConstants.BindApplication.SHOULD_SHOW_REQUEST_PERMISSION_RATIONALE, false)
                 })
-                LOGGER.i("已重新绑定 Shizuku 客户端: uid=$uid, pid=$pid, granted=true, version=$replyServerVersion")
+                LOGGER.i("Rebound Shizuku client: uid=$uid, pid=$pid, granted=true, version=$replyServerVersion")
             }
         } catch (e: Throwable) {
             LOGGER.w(e, "dispatchShizukuPermissionResult failed for client (uid=%d, pid=%d)", uid, pid)

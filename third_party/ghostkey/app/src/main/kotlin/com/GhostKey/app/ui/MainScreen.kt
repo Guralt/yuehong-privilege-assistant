@@ -95,14 +95,14 @@ private const val CVE_ID = "CVE-2026-98260"
 private enum class Screen { MAIN, SETTINGS, LOGS }
 
 /** 内核表未命中时 ViewModel 回落的文案前缀。 */
-private const val UNMATCHED_PREFIX = "未匹配"
+private const val UNMATCHED_PREFIX = "Unmatched"
 
 /** 阶段英文代号 → 中文短名。 */
 private val STAGE_LABELS = mapOf(
-    NativeContract.Stage.CALIB_A to "校准 A",
-    NativeContract.Stage.CALIB_B to "校准 B",
-    NativeContract.Stage.INJECT to "注入",
-    NativeContract.Stage.VERIFY to "校验",
+    NativeContract.Stage.CALIB_A to "Calibration A",
+    NativeContract.Stage.CALIB_B to "Calibration B",
+    NativeContract.Stage.INJECT to "Inject",
+    NativeContract.Stage.VERIFY to "Verify",
     NativeContract.Stage.KSU to "KernelSU",
 )
 
@@ -166,13 +166,13 @@ private fun MainContent(
     val shizukuReady = uiState.shizukuStatus == ShizukuStatus.READY
     val kernelMatched = uiState.matchedProfile.isNotBlank() &&
         !uiState.matchedProfile.startsWith(UNMATCHED_PREFIX) &&
-        uiState.matchedProfile != "检测中..."
+        uiState.matchedProfile != "Detecting..."
     val blockReason = when {
-        uiState.isRunning -> "流水线执行中，请勿退出。"
-        !shizukuReady -> "请先完成 Shizuku 授权（见上方提示）。"
-        !kernelMatched -> "当前内核未命中可用 profile（内置表或已导入）。"
+        uiState.isRunning -> "Pipeline is running, do not exit."
+        !shizukuReady -> "Please complete Shizuku authorization first (see the hint above)."
+        !kernelMatched -> "No usable profile matches the current kernel (built-in table or imported)."
         uiState.kernelSupport == DeviceBinding.KernelSupport.UNKNOWN ->
-            "内核版本不可读或为模拟器/通用内核，无法执行。"
+            "Kernel version unreadable or emulator/generic kernel, cannot run."
         else -> null
     }
 
@@ -263,17 +263,17 @@ private fun KernelRangeDialog(
         onDismissRequest = onDismiss,
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消", color = CvePalette.TextMuted)
+                Text("Cancel", color = CvePalette.TextMuted)
             }
         },
         confirmButton = {
             TextButton(onClick = onConfirm) {
-                Text("仍要执行", color = CvePalette.Warning)
+                Text("Run anyway", color = CvePalette.Warning)
             }
         },
         title = {
             Text(
-                text = "内核不在适用范围内",
+                text = "Kernel outside the supported range",
                 style = MaterialTheme.typography.titleMedium,
                 color = CvePalette.Warning,
             )
@@ -281,20 +281,20 @@ private fun KernelRangeDialog(
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 SectionText(
-                    title = "当前内核",
+                    title = "Current kernel",
                     body = kernel,
                 )
                 SectionText(
-                    title = "漏洞影响范围（CVE-2026-98260 官方通告）",
-                    body = "POSIX CPU timer exec() UAF 自 Linux 5.7 引入。" +
-                        "已修复：6.6 ≥ 6.6.158、6.12 ≥ 6.12.112、6.18 ≥ 6.18.54、7.2 ≥ 7.2.8、7.3 及之后；" +
-                        "5.10 / 5.15 / 6.1 等分支未见修复，仍受影响。",
+                    title = "Vulnerability scope (CVE-2026-98260 official advisory)",
+                    body = "POSIX CPU timer exec() UAF introduced in Linux 5.7." +
+                        "Fixed: 6.6 ≥ 6.6.158, 6.12 ≥ 6.12.112, 6.18 ≥ 6.18.54, 7.2 ≥ 7.2.8, 7.3 and later; " +
+                        "Branches such as 5.10 / 5.15 / 6.1 have no known fix and are still affected.",
                 )
                 SectionText(
-                    title = "提醒",
-                    body = "你的内核不在上述影响范围内（低于 5.7，或已是修复版本）。" +
-                        "执行仍会继续（不被阻止），但利用大概率失败；另外厂商可能已回移植修复而未改版本号，" +
-                        "此判断仅供参考。请自行评估风险。",
+                    title = "Reminder",
+                    body = "Your kernel is outside the affected range above (below 5.7, or already a fixed version)." +
+                        "Execution will still continue (it is not blocked), but the exploit will most likely fail; vendors may also have backported the fix without changing the version number, " +
+                        "so this is only a reference. Please assess the risk yourself.",
                     highlight = true,
                 )
             }
@@ -322,12 +322,12 @@ private fun TemporaryRootBanner() {
         Spacer(modifier = Modifier.width(10.dp))
         Column {
             Text(
-                "临时 ROOT · 重启后失效",
+                "Temporary ROOT · lost after reboot",
                 color = CvePalette.Warning,
                 style = MaterialTheme.typography.labelLarge,
             )
             Text(
-                "本工具提供的是临时 root，重启后自动恢复；如需持久 root 请使用 KernelSU 等方案。",
+                "This tool provides temporary root, which is automatically reverted after a reboot; for persistent root, use a solution such as KernelSU.",
                 color = CvePalette.TextMuted,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -345,12 +345,12 @@ private fun UsbCloseDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("知道了", color = CvePalette.Accent)
+                Text("Got it", color = CvePalette.Accent)
             }
         },
         title = {
             Text(
-                text = "建议关闭 USB 调试",
+                text = "Recommend turning off USB debugging",
                 style = MaterialTheme.typography.titleMedium,
                 color = CvePalette.Warning,
             )
@@ -358,15 +358,15 @@ private fun UsbCloseDialog(onDismiss: () -> Unit) {
         text = {
             Column {
                 Text(
-                    "ROOT 已完成，检测到「USB 调试」仍处于开启状态。若提权完成后仍长期保持该通道开启，" +
-                        "本地恶意应用可能借道 adb 获取 shell 权限，扩大攻击面。",
+                    "ROOT is complete, and \"USB debugging\" was detected as still on. If this channel stays open long after escalation, " +
+                        "a local malicious app could use adb to gain shell privileges and expand the attack surface.",
                     color = CvePalette.TextSecondary,
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    "请进入 设置 → 系统与更新 → 开发者选项，关闭「USB 调试」与「USB 无线调试」。" +
-                        "之后可随时重新开启，不影响正常使用。",
+                    "Go to Settings → System & updates → Developer options and turn off \"USB debugging\" and \"USB wireless debugging\"." +
+                        "You can turn it back on at any time; it does not affect normal use.",
                     color = CvePalette.TextSecondary,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -423,7 +423,7 @@ private fun InjectRiskDialog(onDismiss: () -> Unit) {
         properties = DialogProperties(dismissOnClickOutside = false, dismissOnBackPress = false),
         confirmButton = {
             CountdownConfirmButton(
-                text = "我知道了",
+                text = "Got it",
                 totalSeconds = 5,
                 enabledColor = CvePalette.Warning,
                 onConfirm = onDismiss,
@@ -432,7 +432,7 @@ private fun InjectRiskDialog(onDismiss: () -> Unit) {
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "注入阶段 · 安全提示",
+                    text = "Injection phase · security notice",
                     style = MaterialTheme.typography.titleMedium,
                     color = CvePalette.TextPrimary,
                 )
@@ -441,21 +441,21 @@ private fun InjectRiskDialog(onDismiss: () -> Unit) {
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 SectionText(
-                    title = "当前状态",
-                    body = "已进入注入（UAF 漏洞利用）阶段，正在通过 adb / USB 调试通道获取 shell 上下文，以写入内核 ftrace。",
+                    title = "Current status",
+                    body = "Now in the injection (UAF exploit) phase, obtaining a shell context via the adb / USB debugging channel to write kernel ftrace.",
                 )
                 SectionText(
-                    title = "SO 风险说明",
-                    body = "该过程依赖「USB 调试 / USB 无线调试」建立的 adb 通道。若提权完成后仍长期保持该通道开启，本地恶意应用可能借道 adb 获取 shell 权限，扩大攻击面。",
+                    title = "SO risk note",
+                    body = "This process relies on the adb channel established by \"USB debugging / USB wireless debugging\". If this channel stays open long after escalation, a local malicious app could use adb to gain shell privileges and expand the attack surface.",
                     highlight = true,
                 )
                 SectionText(
-                    title = "解决方法",
-                    body = "提权完成后，请进入 设置 → 系统与更新 → 开发者选项，关闭「USB 调试」与「USB 无线调试」。只需关闭一次即可消除该风险，之后可随时重新开启，不影响设备正常使用。",
+                    title = "How to fix",
+                    body = "After escalation, go to Settings → System & updates → Developer options and turn off \"USB debugging\" and \"USB wireless debugging\". Turning it off once removes this risk; you can turn it back on at any time without affecting normal device use.",
                 )
                 SectionText(
-                    title = "提示",
-                    body = "本弹窗为安全提醒，流水线会在后台继续运行。",
+                    title = "Tip",
+                    body = "This popup is a security reminder; the pipeline keeps running in the background.",
                 )
             }
         },
@@ -498,9 +498,9 @@ private fun DeviceInfoBar(
         else -> CvePalette.Warning
     }
     val statusText = when {
-        unknown -> "内核不支持（不可执行）"
-        inRange -> "内核在适用范围内"
-        else -> "内核在适用范围外（执行前会提醒）"
+        unknown -> "Kernel not supported (cannot run)"
+        inRange -> "Kernel is within the supported range"
+        else -> "Kernel is outside the supported range (you will be warned before running)"
     }
     Column(
         modifier = Modifier
@@ -510,7 +510,7 @@ private fun DeviceInfoBar(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "设备",
+                text = "Device",
                 style = MaterialTheme.typography.titleSmall,
                 color = CvePalette.TextPrimary,
                 fontWeight = FontWeight.SemiBold,
@@ -531,9 +531,9 @@ private fun DeviceInfoBar(
             Spacer(modifier = Modifier.weight(1f))
         }
         Spacer(modifier = Modifier.height(8.dp))
-        InfoRow(label = "机型", value = model.ifBlank { "未知" })
+        InfoRow(label = "Model", value = model.ifBlank { "Unknown" })
         Spacer(modifier = Modifier.height(6.dp))
-        InfoRow(label = "内核", value = kernel.ifBlank { "检测中..." })
+        InfoRow(label = "Kernel", value = kernel.ifBlank { "Detecting..." })
     }
 }
 
@@ -602,14 +602,14 @@ private fun AppHeader(title: String, onRefresh: () -> Unit, onSettings: () -> Un
         }
         TextButton(onClick = onRefresh) {
             Text(
-                text = "刷新",
+                text = "Refresh",
                 style = MaterialTheme.typography.labelLarge,
                 color = CvePalette.Accent,
             )
         }
         TextButton(onClick = onSettings) {
             Text(
-                text = "设置",
+                text = "Settings",
                 style = MaterialTheme.typography.labelLarge,
                 color = CvePalette.Accent,
             )
@@ -640,25 +640,25 @@ private fun ShizukuModule(
     }
     val statusText = when (shizukuStatus) {
         ShizukuStatus.READY ->
-            if (shizukuDetail.isBlank()) "已授权" else "已授权 · $shizukuDetail"
-        ShizukuStatus.PERMISSION_REQUIRED -> "待授权"
-        ShizukuStatus.NOT_RUNNING -> "服务未运行"
-        ShizukuStatus.NOT_INSTALLED -> "未安装"
+            if (shizukuDetail.isBlank()) "Authorized" else "Authorized · $shizukuDetail"
+        ShizukuStatus.PERMISSION_REQUIRED -> "Authorization pending"
+        ShizukuStatus.NOT_RUNNING -> "Service not running"
+        ShizukuStatus.NOT_INSTALLED -> "Not installed"
     }
     val (hintText, actionLabel, onAction) = when (shizukuStatus) {
         ShizukuStatus.NOT_INSTALLED -> Triple(
-            "未检测到 Shizuku Manager。请先安装它，再通过 adb 或无线调试启动服务。",
-            "下载 Shizuku",
+            "Shizuku Manager was not detected. Please install it first, then start the service via adb or wireless debugging.",
+            "Download Shizuku",
             { openShizukuOrStore(context, launchApp = false) },
         )
         ShizukuStatus.NOT_RUNNING -> Triple(
-            "Shizuku 已安装但服务未运行。点击打开 Shizuku 并启动服务（adb 或无线调试）后，再请求授权。",
-            "打开 Shizuku",
+            "Shizuku is installed but the service is not running. Open Shizuku and start the service (adb or wireless debugging), then request authorization.",
+            "Open Shizuku",
             { openShizukuOrStore(context, launchApp = true) },
         )
         ShizukuStatus.PERMISSION_REQUIRED -> Triple(
-            "点击「请求授权」后本应用会出现在 Shizuku 的待授权列表，在 Shizuku 中点「允许」即可。",
-            "请求授权",
+            "After tapping \"Request authorization\", this app will appear in Shizuku's pending authorization list; tap \"Allow\" in Shizuku.",
+            "Request authorization",
             onRequest,
         )
         ShizukuStatus.READY -> Triple("", "", {})
@@ -680,7 +680,7 @@ private fun ShizukuModule(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Shizuku 授权",
+                        text = "Shizuku authorization",
                         style = MaterialTheme.typography.titleSmall,
                         color = CvePalette.TextPrimary,
                     )
@@ -765,10 +765,10 @@ private fun StatusPill(text: String, tint: Color) {
 }
 
 private fun shizukuPillText(status: ShizukuStatus): String = when (status) {
-    ShizukuStatus.READY -> "已连接"
-    ShizukuStatus.PERMISSION_REQUIRED -> "待授权"
-    ShizukuStatus.NOT_RUNNING -> "未运行"
-    ShizukuStatus.NOT_INSTALLED -> "未安装"
+    ShizukuStatus.READY -> "Connected"
+    ShizukuStatus.PERMISSION_REQUIRED -> "Authorization pending"
+    ShizukuStatus.NOT_RUNNING -> "Not run"
+    ShizukuStatus.NOT_INSTALLED -> "Not installed"
 }
 
 @Composable
@@ -852,7 +852,7 @@ private fun PipelinePanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "提权流水线",
+                text = "Privilege escalation pipeline",
                 style = MaterialTheme.typography.titleSmall,
                 color = CvePalette.TextPrimary,
                 modifier = Modifier.weight(1f),
@@ -880,13 +880,13 @@ private fun PipelinePanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "当前动作",
+                text = "Current action",
                 style = MaterialTheme.typography.labelSmall,
                 color = CvePalette.TextMuted,
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = hint.ifBlank { "等待开始" },
+                text = hint.ifBlank { "Waiting to start" },
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold,
@@ -957,12 +957,12 @@ private fun formatDuration(ms: Long): String {
 }
 
 private fun durationLabel(state: StageState, ms: Long): String = when (state) {
-    StageState.PENDING -> "待执行"
+    StageState.PENDING -> "Pending"
     StageState.RUNNING -> "${formatDuration(ms)} …"
     StageState.SUCCESS, StageState.DEGRADED -> formatDuration(ms)
-    StageState.FAILED -> "失败 · ${formatDuration(ms)}"
-    StageState.SKIPPED -> "跳过"
-    StageState.STOPPED -> "中断 · ${formatDuration(ms)}"
+    StageState.FAILED -> "Failed · ${formatDuration(ms)}"
+    StageState.SKIPPED -> "Skipped"
+    StageState.STOPPED -> "Interrupted · ${formatDuration(ms)}"
 }
 
 @Composable
@@ -1152,16 +1152,16 @@ private fun stateColor(state: StageState): Color = when (state) {
 }
 
 private fun statusLabel(raw: String): String = when (raw) {
-    "running" -> "执行中"
-    "ok" -> "成功"
-    "degraded" -> "降级完成"
-    "failed" -> "失败"
-    "skipped" -> "跳过"
-    "成功" -> "成功"
-    "失败" -> "失败"
-    "已停止" -> "已停止"
-    "启动中" -> "启动中"
-    "就绪" -> "待命"
+    "running" -> "Running"
+    "ok" -> "Success"
+    "degraded" -> "Degraded"
+    "failed" -> "Failed"
+    "skipped" -> "Skipped"
+    "成功" -> "Success"
+    "失败" -> "Failed"
+    "已停止" -> "Stopped"
+    "启动中" -> "Starting"
+    "就绪" -> "Ready"
     else -> raw
 }
 
@@ -1183,9 +1183,9 @@ private fun TerminalPanel(
             }
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText("cve98260_log", sb.toString()))
-            Toast.makeText(context, "已复制 ${logs.size} 行日志", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Copied ${logs.size} lines of log", Toast.LENGTH_SHORT).show()
         } else {
-            Toast.makeText(context, "暂无日志可复制", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "No log to copy", Toast.LENGTH_SHORT).show()
         }
     }
     val shape = RoundedCornerShape(10.dp)
@@ -1217,7 +1217,7 @@ private fun TerminalPanel(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "终端",
+                    text = "Terminal",
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.SemiBold,
@@ -1226,13 +1226,13 @@ private fun TerminalPanel(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = if (isRunning) "执行中" else "空闲",
+                    text = if (isRunning) "Running" else "Idle",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (isRunning) CvePalette.Accent else CvePalette.TextMuted,
                 )
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = "复制",
+                    text = "Copy",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                     color = CvePalette.Accent,
                     modifier = Modifier
@@ -1240,7 +1240,7 @@ private fun TerminalPanel(
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 )
                 Text(
-                    text = "清空",
+                    text = "Clear",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                     color = CvePalette.Danger,
                     modifier = Modifier
@@ -1248,7 +1248,7 @@ private fun TerminalPanel(
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 )
                 Text(
-                    text = "${logs.size} 行",
+                    text = "${logs.size} lines",
                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                     color = CvePalette.TextMuted,
                     modifier = Modifier.padding(start = 6.dp),
@@ -1264,7 +1264,7 @@ private fun TerminalPanel(
             if (logs.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "等待执行…",
+                        text = "Waiting to run…",
                         style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                         color = CvePalette.TextMuted,
                     )
@@ -1377,7 +1377,7 @@ private fun ActionBar(
                 ),
             ) {
                 Text(
-                    text = "开始提权",
+                    text = "Start privilege escalation",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -1395,7 +1395,7 @@ private fun ActionBar(
                 ),
             ) {
                 Text(
-                    text = "停止",
+                    text = "Stop",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                 )

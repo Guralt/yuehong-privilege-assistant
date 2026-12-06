@@ -159,8 +159,8 @@ object UhidRootConfigValidator {
     ): UhidRootValidation {
         val profile = validateProfile(jsonText, runtime)
         val errors = profile.errors.toMutableList()
-        if (managerPackage.isBlank()) errors += "未选择 KernelSU 管理器"
-        if (managerKsudPath.isBlank()) errors += "当前管理器没有可用的 ksud 路径"
+        if (managerPackage.isBlank()) errors += "No KernelSU manager selected"
+        if (managerKsudPath.isBlank()) errors += "The current manager has no usable ksud path"
         return profile.copy(ready = errors.isEmpty(), errors = errors.distinct())
     }
 
@@ -169,7 +169,7 @@ object UhidRootConfigValidator {
         val errors = mutableListOf<String>()
         val warnings = mutableListOf<String>()
         val json = runCatching { JSONObject(jsonText) }.getOrElse {
-            return UhidRootValidation(false, errors = errors + "配置不是有效 JSON：${it.message ?: "parse error"}")
+            return UhidRootValidation(false, errors = errors + "Config is not valid JSON: ${it.message ?: "parse error"}")
         }
         val release = readString(json, "release", errors)
         val arch = readString(json, "arch", errors)
@@ -183,23 +183,23 @@ object UhidRootConfigValidator {
         requiredStringFields.filterNot { it in setOf("release", "arch", "label") }.forEach {
             readString(json, it, errors)
         }
-        if (format != 1L) errors += "不支持的配置 format：${format ?: "缺失"}"
+        if (format != 1L) errors += "Unsupported config format: ${format ?: "missing"}"
         if (release.isNotBlank() && runtime.kernelRelease.isNotBlank() && release != runtime.kernelRelease) {
-            errors += "内核 release 不匹配：配置=$release，当前=${runtime.kernelRelease}"
+            errors += "Kernel release mismatch: config=$release, current=${runtime.kernelRelease}"
         }
         if (arch.isNotBlank() && normalizeArch(arch) != normalizeArch(runtime.arch)) {
-            errors += "架构不匹配：配置=$arch，当前=${runtime.arch}"
+            errors += "Architecture mismatch: config=$arch, current=${runtime.arch}"
         }
         if (pageSize != null && runtime.pageSize > 0 && pageSize != runtime.pageSize.toLong()) {
-            errors += "页大小不匹配：配置=$pageSize，当前=${runtime.pageSize}"
+            errors += "Page size mismatch: config=$pageSize, current=${runtime.pageSize}"
         }
-        if (verified != null && verified !in setOf(0L, 1L)) errors += "verified 必须为 0 或 1"
-        if (verified == 0L) warnings += "配置尚无真机成功记录；不代表本次运行结果"
+        if (verified != null && verified !in setOf(0L, 1L)) errors += "verified must be 0 or 1"
+        if (verified == 0L) warnings += "No successful run on a real device recorded for this profile; this does not predict the outcome of this run"
         optionalImportedFields.filter(json::has).forEach {
-            warnings += "忽略配置中的 $it；管理器、路径和命令只接受助手当前选择"
+            warnings += "Ignoring $it in the config; manager, paths and commands only accept the assistant's current selection"
         }
         if (release.isBlank() || runtime.kernelRelease.isBlank()) {
-            errors += "无法取得完整内核身份，不允许仅按大版本匹配"
+            errors += "Cannot determine the full kernel identity; matching by major version alone is not allowed"
         }
         return UhidRootValidation(
             ready = errors.isEmpty(),
@@ -214,7 +214,7 @@ object UhidRootConfigValidator {
     private fun readString(json: JSONObject, key: String, errors: MutableList<String>): String {
         val value = json.opt(key)
         if (value == null || value == JSONObject.NULL || value !is String || value.isBlank()) {
-            errors += "缺少或无效字段：$key（字符串）"
+            errors += "Missing or invalid field: $key (string)"
             return ""
         }
         return value.trim()
@@ -223,7 +223,7 @@ object UhidRootConfigValidator {
     private fun readInteger(json: JSONObject, key: String, errors: MutableList<String>): Long? {
         val value = json.opt(key)
         if (value == null || value == JSONObject.NULL) {
-            errors += "缺少字段：$key"
+            errors += "Missing field: $key"
             return null
         }
         val parsed = when (value) {
@@ -234,7 +234,7 @@ object UhidRootConfigValidator {
             }
             else -> null
         }
-        if (parsed == null) errors += "字段类型无效：$key（整数或十六进制字符串）"
+        if (parsed == null) errors += "Invalid field type: $key (integer or hex string)"
         return parsed
     }
 

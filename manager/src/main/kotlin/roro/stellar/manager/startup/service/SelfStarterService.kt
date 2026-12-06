@@ -39,26 +39,26 @@ class SelfStarterService : Service(), LifecycleOwner {
     private val portObserver = Observer<Int> { p ->
         if (p in 1..65535) {
             Log.i(
-                AppConstants.TAG, "通过 mDNS 发现 ADB 端口: $p"
+                AppConstants.TAG, "Discovered ADB port via mDNS: $p"
             )
             changeTcpipPortThenStart("127.0.0.1", p)
         } else {
-            Log.w(AppConstants.TAG, "mDNS返回无效端口: $p")
+            Log.w(AppConstants.TAG, "mDNS returned an invalid port: $p")
         }
     }
 
     override fun onCreate() {
         super.onCreate()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
-        Log.i(AppConstants.TAG, "自启动服务已创建")
+        Log.i(AppConstants.TAG, "Self-starter service created")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-        Log.i(AppConstants.TAG, "自启动服务正在启动")
+        Log.i(AppConstants.TAG, "Self-starter service starting")
 
         if (Stellar.pingBinder()) {
-            Log.i(AppConstants.TAG, "Stellar已在运行，停止服务")
+            Log.i(AppConstants.TAG, "Stellar already running, stopping service")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -69,10 +69,10 @@ class SelfStarterService : Service(), LifecycleOwner {
 
     private fun discoverAndStart() {
         val wirelessEnabled = Settings.Global.getInt(contentResolver, "adb_wifi_enabled", 0) == 1
-        Log.d(AppConstants.TAG, "无线调试启用设置: $wirelessEnabled")
+        Log.d(AppConstants.TAG, "Wireless debugging enabled setting: $wirelessEnabled")
 
         if (atLeast30 && wirelessEnabled) {
-            Log.i(AppConstants.TAG, "开始mDNS发现无线ADB端口")
+            Log.i(AppConstants.TAG, "Starting mDNS discovery for wireless ADB port")
 
             portLive.removeObserver(portObserver)
             portLive.observeForever(portObserver)
@@ -84,19 +84,19 @@ class SelfStarterService : Service(), LifecycleOwner {
         } else {
             Log.i(
                 AppConstants.TAG,
-                "使用备用方案: 通过 SystemProperties 获取 ADB 端口（或无线调试设置已关闭）。"
+                "Using fallback: getting ADB port via SystemProperties (or wireless debugging is off)."
             )
             val port = EnvironmentUtils.getAdbTcpPort()
             if (port > 0) {
                 Log.i(
                     AppConstants.TAG,
-                    "通过 SystemProperties 发现 ADB 端口: $port"
+                    "Discovered ADB port via SystemProperties: $port"
                 )
                 changeTcpipPortThenStart("127.0.0.1", port)
             } else {
                 Log.e(
                     AppConstants.TAG,
-                    "无法通过 SystemProperties 确定 ADB TCP 端口，中止。"
+                    "Cannot determine ADB TCP port via SystemProperties, aborting."
                 )
                 stopSelf()
             }
@@ -110,7 +110,7 @@ class SelfStarterService : Service(), LifecycleOwner {
             return
         }
 
-        Log.i(AppConstants.TAG, "切换 TCP/IP 端口: $currentPort -> $newPort")
+        Log.i(AppConstants.TAG, "Switching TCP/IP port: $currentPort -> $newPort")
         adbWirelessHelper.changeTcpipPortAfterStart(
             host = host,
             port = currentPort,
@@ -118,11 +118,11 @@ class SelfStarterService : Service(), LifecycleOwner {
             coroutineScope = lifecycleScope,
             onOutput = { },
             onError = {
-                Log.w(AppConstants.TAG, "切换端口失败，使用原端口 $currentPort 启动", it)
+                Log.w(AppConstants.TAG, "Port switch failed, starting with original port $currentPort", it)
                 startStellarViaAdb(host, currentPort)
             },
             onSuccess = {
-                Log.i(AppConstants.TAG, "端口切换成功，使用新端口 $newPort 启动")
+                Log.i(AppConstants.TAG, "Port switched successfully, starting with new port $newPort")
                 startStellarViaAdb(host, newPort)
             }
         )
@@ -162,7 +162,7 @@ class SelfStarterService : Service(), LifecycleOwner {
                 }
             },
             onSuccess = {
-                Log.i(AppConstants.TAG, "服务启动成功")
+                Log.i(AppConstants.TAG, "Service started successfully")
                 lifecycleScope.launch(Dispatchers.Main) {
                     Toast.makeText(applicationContext, getString(R.string.boot_start_success), Toast.LENGTH_LONG).show()
                     stopSelf()
@@ -172,7 +172,7 @@ class SelfStarterService : Service(), LifecycleOwner {
 
     override fun onDestroy() {
         if (atLeast30) {
-            Log.i(AppConstants.TAG, "自启动服务正在销毁")
+            Log.i(AppConstants.TAG, "Self-starter service being destroyed")
             adbMdns?.stop()
         }
 

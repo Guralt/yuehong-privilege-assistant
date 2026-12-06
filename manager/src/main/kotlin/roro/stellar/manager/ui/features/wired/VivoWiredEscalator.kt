@@ -33,8 +33,8 @@ internal enum class VivoWiredStage {
 internal data class VivoWiredProgress(
     val stage: VivoWiredStage = VivoWiredStage.Idle,
     val running: Boolean = false,
-    val status: String = "等待连接 vivo/iQOO 目标设备",
-    val target: String = "尚未读取目标设备",
+    val status: String = "Waiting to connect to vivo/iQOO target device",
+    val target: String = "Target device not read yet",
     val transferProgress: Int? = null,
     val logs: List<String> = emptyList(),
     val success: Boolean = false,
@@ -61,98 +61,98 @@ internal class VivoWiredEscalator(
         localRequest: VivoWiredLocalRequest? = null,
         bundledPayload: BundledPayload? = null,
     ) {
-        require((localRequest == null) != (bundledPayload == null)) { "必须选择内置载荷或本地文件" }
+        require((localRequest == null) != (bundledPayload == null)) { "Must select a bundled payload or a local file" }
         var client: UsbAdbClient? = null
         var payloadFile: File? = null
         try {
-            update(VivoWiredStage.Connecting, "正在连接目标设备")
+            update(VivoWiredStage.Connecting, "Connecting to target device")
             client = connectTarget(false)
 
-            update(VivoWiredStage.CollectingDeviceInfo, "正在读取目标设备信息")
+            update(VivoWiredStage.CollectingDeviceInfo, "Reading target device info")
             val profile = collectTargetProfile(client)
             if (localRequest == null) {
                 requireVivo(profile)
             } else {
-                log("本地提权文件模式跳过 vivo/iQOO 品牌检查")
+                log("Local escalation file mode skips vivo/iQOO brand check")
             }
             setTarget(profile)
-            log("已确认目标设备：${profile.brandName} ${profile.modelName}")
-            log("型号=${profile.modelName}")
-            log("系统=${profile.systemVersion}")
-            log("内核=${profile.kernelVersion}")
+            log("Target device confirmed: ${profile.brandName} ${profile.modelName}")
+            log("Model=${profile.modelName}")
+            log("System=${profile.systemVersion}")
+            log("Kernel=${profile.kernelVersion}")
 
             val payloadCommand: String
             val suPath: String
             if (bundledPayload != null) {
                 validateCommand(bundledPayload.command)
-                update(VivoWiredStage.DownloadingPayload, "正在读取内置提权文件")
+                update(VivoWiredStage.DownloadingPayload, "Reading bundled escalation file")
                 val source = BundledPayloadCatalog.fileFor(appContext, bundledPayload)
-                    ?: throw IOException("内置提权文件校验失败")
+                    ?: throw IOException("Bundled escalation file verification failed")
                 payloadFile = copyBundledPayload(source)
                 payloadCommand = runtimeBundledCommand(bundledPayload)
                 suPath = LOCAL_PAYLOAD_SU_PATH
-                log("已选择内置提权文件：${bundledPayload.library}")
+                log("Selected bundled escalation file: ${bundledPayload.library}")
             } else {
                 validateCommand(localRequest!!.command, local = true)
-                update(VivoWiredStage.DownloadingPayload, "正在读取本地提权文件")
+                update(VivoWiredStage.DownloadingPayload, "Reading local escalation file")
                 payloadFile = copyLocalPayload(localRequest.uri)
                 payloadCommand = localRequest.command
                 suPath = LOCAL_PAYLOAD_SU_PATH
-                log("已读取本地提权文件，不请求服务器")
+                log("Local escalation file read, not requesting server")
             }
 
-            update(VivoWiredStage.TransferringPayload, "正在传输提权文件")
+            update(VivoWiredStage.TransferringPayload, "Transferring escalation file")
             client.shell("rm -f -- '$REMOTE_PAYLOAD'")
             client = pushFileWithRetry(client, payloadFile, REMOTE_PAYLOAD)
             val installCheck = client.shell("chmod 0755 '$REMOTE_PAYLOAD' && test -f '$REMOTE_PAYLOAD' && test -x '$REMOTE_PAYLOAD'")
-            if (installCheck.exitCode != 0) throw IOException("目标设备提权文件安装失败：${installCheck.output}")
-            log("提权文件已写入目标设备：$REMOTE_PAYLOAD")
+            if (installCheck.exitCode != 0) throw IOException("Failed to install escalation file on target device: ${installCheck.output}")
+            log("Escalation file written to target device: $REMOTE_PAYLOAD")
 
-            update(VivoWiredStage.Rebooting, "正在重启目标设备")
-            log("发送目标设备重启命令")
+            update(VivoWiredStage.Rebooting, "Rebooting target device")
+            log("Sending target device reboot command")
             try {
                 client.reboot()
             } catch (error: IOException) {
                 // A successful reboot commonly disconnects USB before adbd can return a close frame.
-                log("目标设备已进入重启阶段：${error.message.orEmpty()}")
+                log("Target device entered reboot phase: ${error.message.orEmpty()}")
             }
             client.close()
             client = null
 
-            update(VivoWiredStage.Reconnecting, "等待目标设备重新连接")
+            update(VivoWiredStage.Reconnecting, "Waiting for target device to reconnect")
             delay(REBOOT_DISCONNECT_GRACE_MS)
             client = connectTarget(true)
-            log("目标设备 ADB 已重新连接")
+            log("Target device ADB reconnected")
 
-            update(VivoWiredStage.WaitingForBoot, "等待目标设备完成启动")
+            update(VivoWiredStage.WaitingForBoot, "Waiting for target device to finish booting")
             client = waitForBootCompleted(client)
-            log("目标设备系统启动完成")
-            update(VivoWiredStage.WaitingForBoot, "目标设备已启动，等待 5 秒")
-            log("目标设备完全开机，等待 5 秒后执行提权命令")
+            log("Target device system boot completed")
+            update(VivoWiredStage.WaitingForBoot, "Target device booted, waiting 5 seconds")
+            log("Target device fully booted, waiting 5 seconds before running escalation command")
             delay(POST_BOOT_COMMAND_DELAY_MS)
 
-            val commandSource = if (bundledPayload != null) "内置" else "本地"
-            update(VivoWiredStage.ExecutingPayload, "正在执行${commandSource}提权命令")
-            log("开始执行${commandSource}提权命令：$payloadCommand")
+            val commandSource = if (bundledPayload != null) "Bundled" else "Local"
+            update(VivoWiredStage.ExecutingPayload, "Running ${commandSource} escalation command")
+            log("Starting ${commandSource} escalation command: $payloadCommand")
             val execution = client.shell(payloadCommand)
-            log("${commandSource}提权命令输出：${execution.output.trim().ifBlank { "<空>" }}")
-            log("${commandSource}提权命令退出码=${execution.exitCode}")
+            log("${commandSource} escalation command output: ${execution.output.trim().ifBlank { "<empty>" }}")
+            log("${commandSource} escalation command exit code=${execution.exitCode}")
             if (execution.exitCode != 0) {
                 if (bundledPayload != null) {
-                    throw IOException("内置提权命令退出码=${execution.exitCode}")
+                    throw IOException("Bundled escalation command exit code=${execution.exitCode}")
                 }
-                log("本地提权命令退出码=${execution.exitCode}，继续检查临时 root")
+                log("Local escalation command exit code=${execution.exitCode}, continuing to check temp root")
             }
 
-            log("${commandSource}提权命令执行结束，开始检查临时 root")
-            update(VivoWiredStage.CheckingRoot, "正在确认临时 root")
+            log("${commandSource} escalation command finished, starting temp root check")
+            update(VivoWiredStage.CheckingRoot, "Confirming temp root")
             val rootCheck = client.shell("$suPath -c id")
             if (!ROOT_UID_PATTERN.containsMatchIn(rootCheck.output)) {
-                throw IOException("临时 root 检查未返回 uid=0：${rootCheck.output}")
+                throw IOException("Temp root check did not return uid=0: ${rootCheck.output}")
             }
-            log("目标设备临时 root 已确认")
+            log("Target device temp root confirmed")
 
-            update(VivoWiredStage.ActivatingJailbreak, "正在传输 $activationLabel 激活脚本")
+            update(VivoWiredStage.ActivatingJailbreak, "Transferring $activationLabel activation script")
             val activationScript = copyActivationScript()
             try {
                 client = pushFileWithRetry(
@@ -164,16 +164,16 @@ internal class VivoWiredEscalator(
             } finally {
                 activationScript.delete()
             }
-            update(VivoWiredStage.ActivatingJailbreak, "正在激活 $activationLabel")
+            update(VivoWiredStage.ActivatingJailbreak, "Activating $activationLabel")
             val managerPackage = KernelSuManagerSelection.selectedPackage(appContext)
             val manager = KernelSuManagerSelection.selectedManagerTarget(appContext)
                 ?.takeIf { it.packageName == managerPackage }
                 ?: throw IOException(
-                    "未找到所选 KernelSU 管理器 $managerPackage 的兼容 ksud",
+                    "No compatible ksud found for selected KernelSU manager $managerPackage",
                 )
             val targetKsudPath = resolveTargetKsudPath(client, manager.libKsudPath, managerPackage)
-            log("已选择 KernelSU 管理器包名：$managerPackage")
-            log("目标设备 ksud 路径：$targetKsudPath")
+            log("Selected KernelSU manager package: $managerPackage")
+            log("Target device ksud path: $targetKsudPath")
             val activationCommand = "YHROOT_KSUD=${shellQuote(targetKsudPath)} " +
                 "YHROOT_KSU_PACKAGE=${shellQuote(managerPackage)} " +
                 "/system/bin/sh ${shellQuote(ACTIVATION_SCRIPT_DESTINATION)}"
@@ -183,28 +183,28 @@ internal class VivoWiredEscalator(
             )
             if (activation.output.isNotBlank()) log(activation.output)
             if (activation.exitCode != 0) {
-                throw IOException("激活脚本退出码=${activation.exitCode}")
+                throw IOException("Activation script exit code=${activation.exitCode}")
             }
 
             client.shell("rm -f -- '$REMOTE_PAYLOAD'")
             state = state.copy(
                 stage = VivoWiredStage.Done,
                 running = false,
-                status = "目标设备提权完成",
+                status = "Target device escalation complete",
                 success = true,
                 successProfile = profile,
                 successGeneration = state.successGeneration + 1,
             )
-            log("vivo/iQOO 有线提权流程完成")
+            log("vivo/iQOO wired escalation flow complete")
         } catch (cancelled: CancellationException) {
             state = state.copy(
                 stage = VivoWiredStage.Idle,
                 running = false,
-                status = "操作已停止",
+                status = "Operation stopped",
                 success = false,
                 successProfile = null,
             )
-            log("操作已停止")
+            log("Operation stopped")
             throw cancelled
         } catch (error: Throwable) {
             val reason = error.message?.takeIf(String::isNotBlank) ?: error.javaClass.simpleName
@@ -215,7 +215,7 @@ internal class VivoWiredEscalator(
                 success = false,
                 successProfile = null,
             )
-            log("失败：$reason")
+            log("Failed: $reason")
         } finally {
             payloadFile?.delete()
             runCatching { client?.shell("rm -f -- '$REMOTE_PAYLOAD'") }
@@ -269,8 +269,8 @@ internal class VivoWiredEscalator(
                     partFailures[interruptedPart] = failures
                     deferredPartIndices += interruptedPart
                     log(
-                        "分片${interruptedPart.toString().padStart(5, '0')} 已标记为延后处理，" +
-                            "先继续后续分片（失败$failures/$SAME_PART_TRANSFER_ATTEMPTS）",
+                        "Part ${interruptedPart.toString().padStart(5, '0')} marked for deferred handling, " +
+                            "continuing with later parts first (failed $failures/$SAME_PART_TRANSFER_ATTEMPTS)",
                     )
                     if (failures >= SAME_PART_TRANSFER_ATTEMPTS) throw error
                 } else {
@@ -280,10 +280,10 @@ internal class VivoWiredEscalator(
                 if (transportFailures >= SAME_PART_TRANSFER_ATTEMPTS || reconnects >= MAX_FILE_TRANSFER_RECONNECTS) {
                     throw error
                 }
-                log("USB ADB 传输中断，关闭失效会话并重新建立 ADB transport")
+                log("USB ADB transfer interrupted, closing failed session and re-establishing ADB transport")
                 runCatching { client.close() }
                 client = connectTarget(false)
-                log("ADB transport 已重新握手，继续未完成分片")
+                log("ADB transport re-handshaked, continuing unfinished parts")
                 resumeRemoteParts = true
             }
         }
@@ -297,20 +297,20 @@ internal class VivoWiredEscalator(
     ): String {
         val packagePaths = client.shell("pm path ${shellQuote(managerPackage)}")
         if (packagePaths.exitCode != 0) {
-            throw IOException("目标设备未安装所选管理器 $managerPackage：${packagePaths.output.trim()}")
+            throw IOException("Target device does not have selected manager $managerPackage installed: ${packagePaths.output.trim()}")
         }
         val apkPath = packagePaths.output.lineSequence()
             .map(String::trim)
             .firstOrNull { it.startsWith("package:") && it.endsWith(".apk") }
             ?.removePrefix("package:")
-            ?: throw IOException("无法读取目标设备所选管理器 $managerPackage 的 APK 路径")
+            ?: throw IOException("Cannot read APK path of selected manager $managerPackage on target device")
         val appDirectory = apkPath.substringBeforeLast('/', "")
         val appDirectoryParts = appDirectory.removePrefix("/data/app/").split('/')
         if (!appDirectory.startsWith("/data/app/") || appDirectoryParts.size != 2) {
-            throw IOException("目标设备 APK 不在受支持的 /data/app/<安装目录>/<包名目录> 路径中：$apkPath")
+            throw IOException("Target device APK is not in a supported /data/app/<install dir>/<package dir> path: $apkPath")
         }
         if (appDirectoryParts.last().contains("android", ignoreCase = true)) {
-            throw IOException("目标设备管理器包名目录包含 android：${appDirectoryParts.last()}")
+            throw IOException("Target device manager package directory contains android: ${appDirectoryParts.last()}")
         }
         val libraryName = recognizedPath.substringAfterLast('/')
         val targetPath = "$appDirectory/lib/arm64/$libraryName"
@@ -320,7 +320,7 @@ internal class VivoWiredEscalator(
         val expectedHelp = listOf("late-load", "--kmi", "--allow-shell", "--package-name")
         if (probe.exitCode != 0 || expectedHelp.any { it !in probe.output }) {
             throw IOException(
-                "目标设备没有所选管理器 $managerPackage 对应的兼容 ksud：$targetPath",
+                "Target device has no compatible ksud for selected manager $managerPackage: $targetPath",
             )
         }
         return targetPath
@@ -347,20 +347,20 @@ internal class VivoWiredEscalator(
             } catch (error: UsbAdbClient.ServiceRejectedException) {
                 lastShellError = error
                 if (transportRebuilt) {
-                    throw IOException("ADB 已完成握手，但 Shell 服务仍拒绝请求（A_CLSE）", error)
+                    throw IOException("ADB handshake done, but Shell service still rejects the request (A_CLSE)", error)
                 }
-                log("ADB 已完成握手，但当前 transport 拒绝 Shell；重建 ADB transport")
+                log("ADB handshake done, but current transport rejects Shell; rebuilding ADB transport")
                 client.close()
                 client = connectTarget(true)
                 transportRebuilt = true
-                log("已建立新的 ADB transport，继续读取启动状态")
+                log("New ADB transport established, continuing to read boot status")
                 return@repeat
             } catch (error: UsbAdbClient.TransportException) {
                 lastShellError = error
                 if (transportRebuilt) {
-                    throw IOException("ADB transport 在启动检查期间再次断开", error)
+                    throw IOException("ADB transport disconnected again during boot check", error)
                 }
-                log("ADB transport 已断开；重建 ADB transport 后继续读取启动状态")
+                log("ADB transport disconnected; rebuilding ADB transport and continuing to read boot status")
                 client.close()
                 client = connectTarget(true)
                 transportRebuilt = true
@@ -372,17 +372,17 @@ internal class VivoWiredEscalator(
             val bootValue = result.output.trim()
             if (bootValue == "1") return client
             if (!bootValueLogged) {
-                log("sys.boot_completed=$bootValue，设备仍在启动")
+                log("sys.boot_completed=$bootValue, device still booting")
                 bootValueLogged = true
             }
             delay(BOOT_WAIT_INTERVAL_MS)
         }
-        val detail = lastShellError?.message?.takeIf(String::isNotBlank)?.let { "：$it" }.orEmpty()
-        throw IOException("等待目标设备启动超时$detail")
+        val detail = lastShellError?.message?.takeIf(String::isNotBlank)?.let { ": $it" }.orEmpty()
+        throw IOException("Timed out waiting for target device to boot$detail")
     }
 
     private suspend fun collectTargetProfile(client: UsbAdbClient): DeviceProfile {
-        val properties = parseGetProp(shellWithRetry(client, "getprop", "设备属性").output)
+        val properties = parseGetProp(shellWithRetry(client, "getprop", "Device properties").output)
         fun first(vararg names: String): String = names.firstNotNullOfOrNull { name ->
             properties[name]?.trim()?.takeIf(String::isNotBlank)
         }.orEmpty()
@@ -395,7 +395,7 @@ internal class VivoWiredEscalator(
             "ro.product.vendor.model",
         )
         val brand = DeviceBrandResolver.resolve(properties, modelName = model)
-        if (!brand.reliable) log("目标品牌无法确认：${brand.reason}；跳过成功上报")
+        if (!brand.reliable) log("Target brand cannot be confirmed: ${brand.reason}; skipping success report")
         val system = first(
             "ro.build.version.bbk",
             "ro.vivo.os.build.display.id",
@@ -404,9 +404,9 @@ internal class VivoWiredEscalator(
             "ro.build.version.incremental",
             "ro.build.display.id",
         )
-        val kernel = shellWithRetry(client, "uname -r", "内核信息").output.trim()
+        val kernel = shellWithRetry(client, "uname -r", "Kernel info").output.trim()
         if (brand.brandName.isBlank() || model.isBlank() || system.isBlank() || kernel.isBlank()) {
-            throw IOException("目标设备信息读取不完整")
+            throw IOException("Target device info read incomplete")
         }
         return DeviceProfile(brand.brandName, model, system, kernel, brandReliable = brand.reliable)
     }
@@ -423,13 +423,13 @@ internal class VivoWiredEscalator(
             } catch (error: IOException) {
                 lastError = error
                 if (attempt == 0) {
-                    log("目标设备 ADB Shell 尚未就绪，等待${description}服务")
+                    log("Target device ADB Shell not ready yet, waiting for ${description} service")
                 }
                 delay(SHELL_RETRY_INTERVAL_MS)
             }
         }
-        val detail = lastError?.message?.takeIf(String::isNotBlank)?.let { "：$it" }.orEmpty()
-        throw IOException("ADB Shell 服务未就绪$detail")
+        val detail = lastError?.message?.takeIf(String::isNotBlank)?.let { ": $it" }.orEmpty()
+        throw IOException("ADB Shell service not ready$detail")
     }
 
     private fun parseGetProp(output: String): Map<String, String> = buildMap {
@@ -442,7 +442,7 @@ internal class VivoWiredEscalator(
     private fun requireVivo(profile: DeviceProfile) {
         val identity = "${profile.brandName} ${profile.modelName}".lowercase()
         if (VIVO_IDENTITIES.none(identity::contains)) {
-            throw IOException("该入口仅支持 vivo/iQOO 目标设备")
+            throw IOException("This entry only supports vivo/iQOO target devices")
         }
     }
 
@@ -450,7 +450,7 @@ internal class VivoWiredEscalator(
         if (command.isBlank() || command.toByteArray().size > MAX_COMMAND_BYTES ||
             command.indexOf('\u0000') >= 0 || FORBIDDEN_COMMAND_PATTERN.containsMatchIn(command)
         ) {
-            throw IOException(if (local) "本地提权命令无效" else "内置提权命令无效")
+            throw IOException(if (local) "Invalid local escalation command" else "Invalid bundled escalation command")
         }
     }
 
@@ -504,7 +504,7 @@ internal class VivoWiredEscalator(
         val target = File.createTempFile("yhroot-wired-local-", ".bin", appContext.cacheDir)
         return try {
             val input = appContext.contentResolver.openInputStream(uri)
-                ?: throw IOException("本地提权文件无法读取")
+                ?: throw IOException("Local escalation file cannot be read")
             var total = 0L
             input.use { source ->
                 FileOutputStream(target).use { output ->
@@ -515,14 +515,14 @@ internal class VivoWiredEscalator(
                         if (count == 0) continue
                         total += count
                         if (total > MAX_RESOURCE_BYTES) {
-                            throw IOException("本地提权文件超过大小上限")
+                            throw IOException("Local escalation file exceeds size limit")
                         }
                         output.write(buffer, 0, count)
                     }
                     output.fd.sync()
                 }
             }
-            if (total == 0L) throw IOException("本地提权文件为空")
+            if (total == 0L) throw IOException("Local escalation file is empty")
             target
         } catch (error: Throwable) {
             target.delete()
@@ -551,8 +551,8 @@ internal class VivoWiredEscalator(
         state = state.copy(
             transferProgress = percent,
             status = when (state.stage) {
-                VivoWiredStage.ActivatingJailbreak -> "正在传输 $activationLabel 激活脚本（$percent%）"
-                else -> "正在传输提权文件（$percent%）"
+                VivoWiredStage.ActivatingJailbreak -> "Transferring $activationLabel activation script ($percent%)"
+                else -> "Transferring escalation file ($percent%)"
             },
         )
         publish(state)
@@ -564,7 +564,7 @@ internal class VivoWiredEscalator(
     }
 
     private fun log(message: String) {
-        val added = message.lineSequence().filter(String::isNotBlank).map { "[有线提权] $it" }.toList()
+        val added = message.lineSequence().filter(String::isNotBlank).map { "[Wired escalation] $it" }.toList()
         state = state.copy(logs = (state.logs + added).takeLast(MAX_LOG_LINES))
         publish(state)
     }

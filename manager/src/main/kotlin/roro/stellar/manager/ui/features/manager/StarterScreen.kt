@@ -74,7 +74,7 @@ import roro.stellar.manager.util.EnvironmentUtils
 import java.net.ConnectException
 import javax.net.ssl.SSLException
 
-private class NotRootedException : Exception("没有 Root 权限")
+private class NotRootedException : Exception("No root permission")
 
 enum class StepStatus { PENDING, RUNNING, COMPLETED, ERROR, WARNING }
 
@@ -1115,7 +1115,7 @@ internal class StarterViewModel(
         try {
             context.startForegroundService(intent)
         } catch (e: Throwable) {
-            Log.e(AppConstants.TAG, "启动前台服务失败", e)
+            Log.e(AppConstants.TAG, "Failed to start foreground service", e)
         }
     }
 
@@ -1417,12 +1417,12 @@ internal class StarterViewModel(
                 coroutineScope = viewModelScope,
                 onOutput = { output -> addOutputLine(output) },
                 onError = { error ->
-                    Log.w(AppConstants.TAG, "端口切换失败，使用原端口启动", error)
+                    Log.w(AppConstants.TAG, "Port switch failed, starting with original port", error)
                     startAdbConnection(targetHost, detectedPort)
                 },
                 onSuccess = {
                     addOutputLine(context.getString(R.string.port_switched_to, newPort))
-                    Log.i(AppConstants.TAG, "端口已切换到 $newPort")
+                    Log.i(AppConstants.TAG, "Port switched to $newPort")
                     detectedPort = newPort
                     startAdbConnection(targetHost, newPort)
                 }
@@ -1451,7 +1451,7 @@ internal class StarterViewModel(
                             if (connectIndex >= 0) updateStep(connectIndex, StepStatus.COMPLETED, context.getString(R.string.connection_success))
                             if (verifyIndex >= 0) updateStep(verifyIndex, StepStatus.COMPLETED, context.getString(R.string.verification_passed))
                         }
-                        output.contains("检查现有服务") || output.contains("终止现有服务") -> {
+                        output.contains("Checking existing service") || output.contains("检查现有服务") || output.contains("Terminating existing service") || output.contains("终止现有服务") -> {
                             if (connectIndex >= 0 && steps[connectIndex].status != StepStatus.COMPLETED) {
                                 updateStep(connectIndex, StepStatus.COMPLETED, context.getString(R.string.connection_success))
                             }
@@ -1460,7 +1460,7 @@ internal class StarterViewModel(
                             }
                             if (checkIndex >= 0) updateStep(checkIndex, StepStatus.RUNNING, context.getString(R.string.checking_ellipsis))
                         }
-                        output.contains("启动服务进程") -> {
+                        output.contains("Starting service process") || output.contains("启动服务进程") -> {
                             if (checkIndex >= 0) updateStep(checkIndex, StepStatus.COMPLETED, context.getString(R.string.completed))
                             if (startIndex >= 0) updateStep(startIndex, StepStatus.RUNNING, context.getString(R.string.starting_ellipsis))
                             // 启动超时检查，2秒后如果还没开始等待 Binder，就自动开始
@@ -1479,7 +1479,7 @@ internal class StarterViewModel(
                             }
                         }
                         // 服务进程已 fork，开始等待 Binder
-                        output.contains("stellar_server 进程号为") || output.contains("stellar_starter 正常退出") -> {
+                        output.contains("stellar_server PID is") || output.contains("stellar_server 进程号为") || output.contains("stellar_starter exited normally") || output.contains("stellar_starter 正常退出") -> {
                             if (startIndex >= 0) updateStep(startIndex, StepStatus.COMPLETED, context.getString(R.string.completed))
                             if (binderIndex >= 0 && steps[binderIndex].status != StepStatus.RUNNING &&
                                 steps[binderIndex].status != StepStatus.COMPLETED) {
@@ -1491,15 +1491,15 @@ internal class StarterViewModel(
 
                     output.lines().forEach { line ->
                         val trimmedLine = line.trim()
-                        if (trimmedLine.startsWith("错误：")) {
-                            setError(Exception(trimmedLine.substringAfter("错误：").trim()), _currentStepIndex.value)
+                        if (trimmedLine.startsWith("Error:") || trimmedLine.startsWith("错误：")) {
+                            setError(Exception(trimmedLine.substringAfter("Error:").substringAfter("错误：").trim()), _currentStepIndex.value)
                         }
                     }
                 }
             },
             onError = { error ->
                 if (_isCompleted.value) return@startStellarViaAdb
-                addOutputLine("错误：${error.message}")
+                addOutputLine("Error: ${error.message}")
                 viewModelScope.launch(Dispatchers.Main) {
                     val needsPairing = error is SSLException || error is ConnectException
                     if (needsPairing) {
@@ -1571,14 +1571,14 @@ internal class StarterViewModel(
                             addOutputLine(it)
                             viewModelScope.launch(Dispatchers.Main) {
                                 when {
-                                    it.contains("检查现有服务") || it.contains("终止现有服务") -> {
+                                    it.contains("Checking existing service") || it.contains("检查现有服务") || it.contains("Terminating existing service") || it.contains("终止现有服务") -> {
                                         updateStep(1, StepStatus.RUNNING, context.getString(R.string.checking_ellipsis))
                                     }
-                                    it.contains("启动服务进程") -> {
+                                    it.contains("Starting service process") || it.contains("启动服务进程") -> {
                                         updateStep(1, StepStatus.COMPLETED, context.getString(R.string.completed))
                                         updateStep(2, StepStatus.RUNNING, context.getString(R.string.starting_ellipsis))
                                     }
-                                    it.contains("stellar_starter 正常退出") -> {
+                                    it.contains("stellar_starter exited normally") || it.contains("stellar_starter 正常退出") -> {
                                         updateStep(2, StepStatus.COMPLETED, context.getString(R.string.completed))
                                         updateStep(3, StepStatus.RUNNING, context.getString(R.string.waiting_response))
                                         waitForService()
@@ -1590,7 +1590,7 @@ internal class StarterViewModel(
                 }).submit { result ->
                     if (result.code != 0) {
                         val errorMsg = getErrorMessage(result.code)
-                        addOutputLine("错误：$errorMsg")
+                        addOutputLine("Error: $errorMsg")
                         viewModelScope.launch(Dispatchers.Main) {
                             setError(Exception(errorMsg), 2)
                         }

@@ -33,7 +33,7 @@ class UserProfileStore(private val context: Context) {
         val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".conf") } ?: return emptyList()
         return files.sortedBy { it.name }.mapNotNull { f ->
             runCatching { ProfileDocument.parse(f.readText(Charsets.UTF_8)) }
-                .onFailure { Log.w(TAG, "解析 ${f.name} 失败: ${it.message}") }
+                .onFailure { Log.w(TAG, "Failed to parse ${f.name}: ${it.message}") }
                 .getOrNull()
                 ?.let { StoredProfile(f.name, it) }
         }

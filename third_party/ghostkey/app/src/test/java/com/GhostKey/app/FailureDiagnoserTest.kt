@@ -38,7 +38,7 @@ class FailureDiagnoserTest {
         assertNotNull(d)
         assertEquals("calib_a", d!!.stage)
         assertTrue(d.title.contains("KASLR"))
-        assertTrue(d.suggestions.none { it.contains("多数为偶发") })
+        assertTrue(d.suggestions.none { it.contains("mostly transient") })
     }
 
     @Test
@@ -51,7 +51,7 @@ class FailureDiagnoserTest {
         val d = FailureDiagnoser.diagnose(logs)
         assertNotNull(d)
         assertEquals("inject", d!!.stage)
-        assertTrue(d.title.contains("root 通道"))
+        assertTrue(d.title.contains("root channel"))
     }
 
     @Test
@@ -61,7 +61,7 @@ class FailureDiagnoserTest {
         )
         val d = FailureDiagnoser.diagnose(logs)
         assertNotNull(d)
-        assertTrue(d!!.suggestions.any { it.contains("重启") })
+        assertTrue(d!!.suggestions.any { it.contains("reboot") })
     }
 
     @Test
@@ -72,7 +72,7 @@ class FailureDiagnoserTest {
         val d = FailureDiagnoser.diagnose(logs)
         assertNotNull(d)
         assertEquals("ksu", d!!.stage)
-        assertTrue(d.title.contains("驻留"))
+        assertTrue(d.title.contains("resident"))
     }
 
     @Test
@@ -97,7 +97,7 @@ class FailureDiagnoserTest {
     fun `unknown error falls back with exit code`() {
         val d = FailureDiagnoser.fallback(9)
         assertTrue(d.title.contains("exit=9"))
-        assertTrue(d.suggestions.any { it.contains("运行日志") })
+        assertTrue(d.suggestions.any { it.contains("run log") })
     }
 
     @Test
@@ -105,9 +105,9 @@ class FailureDiagnoserTest {
         val d = FailureDiagnoser.diagnose(listOf("[verify] error: temporary root verify failed"))
         assertNotNull(d)
         val lines = FailureDiagnoser.format(d!!)
-        assertTrue(lines.first().startsWith("<d> 诊断: "))
-        assertTrue(lines.any { it.contains("可能原因") })
-        assertTrue(lines.any { it.contains("建议") })
+        assertTrue(lines.first().startsWith("<d> Diagnosis: "))
+        assertTrue(lines.any { it.contains("Likely causes") })
+        assertTrue(lines.any { it.contains("Suggestions") })
     }
 
     @Test

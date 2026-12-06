@@ -65,7 +65,7 @@ data class ProfileDocument(
     fun toKernelProfile(): KernelProfile {
         val missing = missingRequiredFields()
         if (missing.isNotEmpty()) {
-            throw ProfileConversionException("缺少必填字段: ${missing.joinToString()}")
+            throw ProfileConversionException("Missing required fields: ${missing.joinToString()}")
         }
         return KernelProfile(
             release = release,
@@ -115,7 +115,7 @@ data class ProfileDocument(
         fun parse(text: String, includer: ((String) -> String?)? = null): ProfileDocument {
             val root = HoconSupport.parseObject(text, includer)
             val release = (root["release"] as? String)?.takeIf { it.isNotBlank() }
-                ?: throw ProfileConversionException("缺少 release 字段")
+                ?: throw ProfileConversionException("Missing release field")
             return ProfileDocument(release = release, fields = root)
         }
 

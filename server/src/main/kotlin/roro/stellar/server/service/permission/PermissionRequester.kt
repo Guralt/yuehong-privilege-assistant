@@ -89,7 +89,7 @@ class PermissionRequester(
         val packages = ArrayList<String>()
 
         if (records.isEmpty()) {
-            LOGGER.w("dispatchPermissionResult: 未找到 uid $requestUid 的客户端")
+            LOGGER.w("dispatchPermissionResult: no client found for uid $requestUid")
             packages.addAll(PackageManagerApis.getPackagesForUidNoThrow(requestUid))
         } else {
             for (record in records) {

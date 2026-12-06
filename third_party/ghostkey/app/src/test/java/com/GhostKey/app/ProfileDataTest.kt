@@ -149,7 +149,7 @@ class ProfileDataTest {
         val root = HoconSupport.parseObject(json)
         val canonical = LegacyProfileConverter.convertIfLegacy(root)
         val doc = ProfileDocument.parse(HoconSupport.render(canonical))
-        assertTrue("转换后应完整", doc.isComplete())
+        assertTrue("Conversion should leave it complete", doc.isComplete())
 
         val kp = doc.toKernelProfile()
         assertEquals("6.6.118-android15-8-gtest", kp.release)
@@ -216,7 +216,7 @@ class ProfileDataTest {
             notes = emptyList(),
         )
         val (doc, missing) = ImgToProfile.toProfileDocument(info, "boot.img")
-        assertTrue("符号齐备时 profile 应完整，实际缺失: $missing", doc.isComplete())
+        assertTrue("Profile should be complete when symbols are present, actually missing: $missing", doc.isComplete())
         // timer_link = do_timer_create + 0xa8；cred_link = prepare_creds + 0x24
         assertEquals(0xFFFFFFC0801A4DFCuL.toLong(), doc.getLong("offset.timer_link"))
         assertEquals(0xFFFFFFC0800E4074uL.toLong(), doc.getLong("offset.cred_link"))

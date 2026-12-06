@@ -25,15 +25,15 @@ class RemoteProcessHolder(
                     try {
                         if (alive()) {
                             destroy()
-                            LOGGER.i("因为所有者已死亡，销毁进程")
+                            LOGGER.i("Destroying process because its owner has died")
                         }
                     } catch (e: Throwable) {
-                        LOGGER.w(e, "销毁进程失败")
+                        LOGGER.w(e, "Failed to destroy process")
                     }
                 }
                 token.linkToDeath(deathRecipient, 0)
             } catch (e: Throwable) {
-                LOGGER.w(e, "linkToDeath 失败")
+                LOGGER.w(e, "linkToDeath failed")
             }
         }
     }

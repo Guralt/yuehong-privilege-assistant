@@ -52,7 +52,7 @@ class BootImageParserTest {
     @Test
     fun `解包 PKJ110_F27 bootimg 并校验内核信息`() {
         val bootImg = firstExisting(bootImgCandidates) ?: run {
-            println("[SKIP] 未找到真实 boot.img，跳过镜像回归")
+            println("[SKIP] No real boot.img found, skipping image regression")
             return
         }
         val raw = bootImg.readBytes()
@@ -89,13 +89,13 @@ class BootImageParserTest {
     @Test
     fun `kallsyms 符号地址对照 pkj110conf 真值`() {
         val bootImg = firstExisting(bootImgCandidates) ?: run {
-            println("[SKIP] 未找到真实 boot.img，跳过 kallsyms 回归")
+            println("[SKIP] No real boot.img found, skipping kallsyms regression")
             return
         }
         val raw = bootImg.readBytes()
         val info = parser.parse(raw)
 
-        assertNotNull("kallsyms 提取应成功", info.symbols)
+        assertNotNull("kallsyms extraction should succeed", info.symbols)
         val syms = info.symbols!!
         // imageBase 来自 kallsyms_relative_base，而非默认值
         assertEquals(0xFFFFFFC080000000uL.toLong(), info.imageBase)
@@ -117,7 +117,7 @@ class BootImageParserTest {
 
         // IMG→profile 全链路：符号齐备时 profile 完整
         val (doc, missing) = com.GhostKey.app.data.ota.ImgToProfile.toProfileDocument(info, "boot.img")
-        assertTrue("导入 IMG 后 profile 应完整，实际缺失: $missing", doc.isComplete())
+        assertTrue("After importing the IMG the profile should be complete, actually missing: $missing", doc.isComplete())
         assertEquals(0xFFFFFF7F80000000uL.toLong(), doc.getLong("page_offset"))
         assertEquals(0xFFFFFFC0801A4DFCuL.toLong(), doc.getLong("offset.timer_link"))
         assertEquals(0xFFFFFFC0800E4074uL.toLong(), doc.getLong("offset.cred_link"))
@@ -131,7 +131,7 @@ class BootImageParserTest {
                 "C:/Users/Again/Desktop/OnePlus_PJX110_PJX110_16.0.5.1001(CN01)-boot(1).img",
             ),
         ) ?: run {
-            println("[SKIP] 未找到 PJX110 16.0.5.1001 boot.img，跳过回归")
+            println("[SKIP] No PJX110 16.0.5.1001 boot.img found, skipping regression")
             return
         }
         val raw = bootImg.readBytes()
@@ -142,21 +142,21 @@ class BootImageParserTest {
             info.release,
         )
         assertEquals(true, info.hasBtf)
-        assertNotNull("kallsyms 提取应成功", info.symbols)
+        assertNotNull("kallsyms extraction should succeed", info.symbols)
         val syms = info.symbols!!
         for (name in listOf(
             "do_timer_create", "prepare_creds", "selinux_state",
             "init_user_ns", "root_user", "init_groups", "init_ucounts",
         )) {
-            assertTrue("缺少目标符号: $name", syms.containsKey(name))
+            assertTrue("Missing target symbols: $name", syms.containsKey(name))
         }
-        println("[OK] PJX110 gffc 构建 7/7 目标符号齐备, num=${syms.size}")
+        println("[OK] PJX110 gffc build has all 7/7 target symbols, num=${syms.size}")
     }
 
     @Test
     fun `IMG 提取的 profile 与内置 pkj110conf 逐字段对比`() {
         val bootImg = firstExisting(bootImgCandidates) ?: run {
-            println("[SKIP] 未找到真实 boot.img，跳过对比")
+            println("[SKIP] No real boot.img found, skipping comparison")
             return
         }
         val confFile = firstExisting(
@@ -165,7 +165,7 @@ class BootImageParserTest {
                 "T:/CVE-2026-98260/CVE-2026-98260-NEW-APK/app/src/main/assets/kernel_profiles/6.6.118-android15-8-g9bc34d5b0c79-abogki537459655-4k.conf",
             ),
         ) ?: run {
-            println("[SKIP] 未找到内置 6.6.118-android15-8-g9bc34d5b0c79-abogki537459655-4k.conf，跳过对比")
+            println("[SKIP] Built-in 6.6.118-android15-8-g9bc34d5b0c79-abogki537459655-4k.conf not found, skipping comparison")
             return
         }
 
@@ -173,7 +173,7 @@ class BootImageParserTest {
         val info = parser.parse(bootImg.readBytes())
         val (extracted, missing) = com.GhostKey.app.data.ota.ImgToProfile.toProfileDocument(info, "boot.img")
 
-        assertTrue("提取的 profile 应完整，实际缺失: $missing", extracted.isComplete())
+        assertTrue("Extracted profile should be complete, actually missing: $missing", extracted.isComplete())
 
         // 与内置 conf 的全部数值字段逐一对比（缺一处、错一处都算失败）
         val paths = listOf(
@@ -187,13 +187,13 @@ class BootImageParserTest {
         for (p in paths) {
             val a = builtin.getLong(p)
             val b = extracted.getLong(p)
-            if (a != b) diffs += "$p: 内置=${a?.let { "0x%016x".format(it) }} 提取=${b?.let { "0x%016x".format(it) }}"
+            if (a != b) diffs += "$p: Built-in=${a?.let { "0x%016x".format(it) }} Extracted=${b?.let { "0x%016x".format(it) }}"
         }
-        assertTrue("提取结果与内置 conf 不一致:\n${diffs.joinToString("\n")}", diffs.isEmpty())
+        assertTrue("Extracted result does not match built-in conf:\n${diffs.joinToString("\n")}", diffs.isEmpty())
 
         // 非数值字段也要一致
         assertEquals(builtin.getString("vuln_type"), extracted.getString("vuln_type"))
         assertEquals(builtin.release, extracted.release)
-        println("[OK] IMG 提取与内置 pkj110.conf 全部 12 个数值字段一致")
+        println("[OK] IMG extraction matches built-in pkj110.conf on all 12 numeric fields")
     }
 }

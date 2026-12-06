@@ -43,7 +43,7 @@ class UserServiceRecord(
         servicePid = pid
 
         deathRecipient = DeathRecipient {
-            LOGGER.i("UserService 已死亡: token=%s, package=%s, class=%s",
+            LOGGER.i("UserService died: token=%s, package=%s, class=%s",
                 token, packageName, className)
             onServiceDied()
         }
@@ -51,13 +51,13 @@ class UserServiceRecord(
         try {
             binder.linkToDeath(deathRecipient!!, 0)
         } catch (e: Exception) {
-            LOGGER.w(e, "链接死亡监听失败")
+            LOGGER.w(e, "Failed to link death listener")
         }
 
         try {
             callback?.onServiceConnected(binder, verificationToken)
         } catch (e: Exception) {
-            LOGGER.w(e, "通知服务连接失败")
+            LOGGER.w(e, "Failed to notify service connection")
         }
     }
 
@@ -67,19 +67,19 @@ class UserServiceRecord(
         try {
             callback?.onServiceDisconnected()
         } catch (e: Exception) {
-            LOGGER.w(e, "通知服务断开失败")
+            LOGGER.w(e, "Failed to notify service disconnection")
         }
         onRemove(this)
     }
 
     fun removeSelf(silent: Boolean = false) {
         if (removed) {
-            LOGGER.d("服务已被移除，跳过: token=%s", token)
+            LOGGER.d("Service already removed, skipping: token=%s", token)
             return
         }
         removed = true
 
-        LOGGER.i("停止服务: %s", className)
+        LOGGER.i("Stopping service: %s", className)
 
         serviceBinder?.let { binder ->
             val data = Parcel.obtain()
@@ -87,9 +87,9 @@ class UserServiceRecord(
             try {
                 binder.transact(UserServiceConstants.TRANSACTION_DESTROY, data, reply, 0)
                 reply.readException()
-                LOGGER.i("已调用服务内置 destroy()")
+                LOGGER.i("Called service's built-in destroy()")
             } catch (e: Exception) {
-                LOGGER.w(e, "调用服务 destroy() 失败")
+                LOGGER.w(e, "Failed to call service destroy()")
             } finally {
                 data.recycle()
                 reply.recycle()
@@ -104,7 +104,7 @@ class UserServiceRecord(
             try {
                 callback?.onServiceDisconnected()
             } catch (e: Exception) {
-                LOGGER.w(e, "通知服务断开失败")
+                LOGGER.w(e, "Failed to notify service disconnection")
             }
         }
 

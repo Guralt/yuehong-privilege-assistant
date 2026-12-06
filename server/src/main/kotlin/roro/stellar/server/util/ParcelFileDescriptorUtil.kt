@@ -47,7 +47,7 @@ object ParcelFileDescriptorUtil {
                     mOut.flush()
                 }
             } catch (e: IOException) {
-                Log.e("TransferThread", "传输线程错误: " + Log.getStackTraceString(e))
+                Log.e("TransferThread", "Transfer thread error: " + Log.getStackTraceString(e))
             } finally {
                 runCatching { mIn.close() }
                 runCatching { mOut.close() }

@@ -41,11 +41,11 @@ class BuiltinProfileCatalog(
         val index = loadIndex()
         return index.mapNotNull { (release, file) ->
             val text = loader.read("$DIR/$file") ?: run {
-                Log.w(TAG, "读取 $file 失败")
+                Log.w(TAG, "Failed to read $file")
                 null
             } ?: return@mapNotNull null
             runCatching { ProfileDocument.parse(text).toKernelProfile() }
-                .onFailure { Log.w(TAG, "解析 $file 失败: ${it.message}") }
+                .onFailure { Log.w(TAG, "Failed to parse $file: ${it.message}") }
                 .getOrNull()
         }
     }

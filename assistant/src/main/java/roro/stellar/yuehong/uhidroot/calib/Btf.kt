@@ -37,8 +37,8 @@ class Btf private constructor(private val raw: ByteArray) {
     }
 
     private fun read() {
-        require(raw.size > 24) { "BTF 太小" }
-        require(raw.u16le(0) == MAGIC) { "不是 BTF（magic=${raw.u16le(0)}）" }
+        require(raw.size > 24) { "BTF too small" }
+        require(raw.u16le(0) == MAGIC) { "Not BTF (magic=${raw.u16le(0)})" }
         val hdrLen = raw.u32le(4)
         val typeOff = raw.u32le(8)
         val typeLen = raw.u32le(12)
@@ -49,7 +49,7 @@ class Btf private constructor(private val raw: ByteArray) {
         val typesEnd = typesStart + typeLen
         val strStart = hdrLen + strOff
         val strEnd = minOf(strStart + strLen, raw.size)
-        require(typesEnd <= raw.size) { "BTF 类型区越界" }
+        require(typesEnd <= raw.size) { "BTF type section out of bounds" }
 
         fun name(off: Int): String {
             if (off == 0) return ""

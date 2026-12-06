@@ -55,7 +55,7 @@ class BootImageReadBoundsTest {
                 BootImage.readKernel(stream, info)
             }
 
-            assertTrue(error.message.orEmpty().contains("截断"))
+            assertTrue(error.message.orEmpty().contains("truncated"))
             assertTrue(error.message.orEmpty().contains("11 / 32"))
         }
     }

@@ -98,7 +98,7 @@ fun UhidRootWorkbenchControls(
         currentOnRunningChanged(true)
         scope.launch {
             try {
-                appendLog("[UHIDRoot] 开始解析本地 boot.img\n")
+                appendLog("[UHIDRoot] Parsing local boot.img\n")
                 val prepared = withContext(Dispatchers.IO) {
                     val coroutine = currentCoroutineContext()
                     preparation.parseLocalBoot(uri, UhidRootConfigValidator.runtimeSnapshot()) { message ->
@@ -106,11 +106,11 @@ fun UhidRootWorkbenchControls(
                         appendLog(message)
                     }
                 }
-                appendLog("[UHIDRoot] 本地 boot 已解析并缓存：${prepared.release}（${prepared.source}）\n")
+                appendLog("[UHIDRoot] Local boot parsed and cached: ${prepared.release} (${prepared.source})\n")
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                appendLog("[UHIDRoot] 本地 boot 解析失败：${error.message ?: error.javaClass.simpleName}\n")
+                appendLog("[UHIDRoot] Local boot parsing failed: ${error.message ?: error.javaClass.simpleName}\n")
             } finally {
                 withContext(NonCancellable + Dispatchers.Main.immediate) {
                     parsingBoot = false
@@ -135,7 +135,7 @@ fun UhidRootWorkbenchControls(
         currentOnRunningChanged(true)
         runJob = scope.launch {
             try {
-                appendLog("[UHIDRoot] 检查 Stellar 权限…\n")
+                appendLog("[UHIDRoot] Checking Stellar permission...\n")
                 val granted = suspendCancellableCoroutine<Boolean> { continuation ->
                     shell.ensurePermission(
                         onGranted = {
@@ -147,7 +147,7 @@ fun UhidRootWorkbenchControls(
                     )
                 }
                 if (!granted) {
-                    appendLog("[UHIDRoot] Stellar 权限未就绪，已停止。\n")
+                    appendLog("[UHIDRoot] Stellar permission not ready, stopped.\n")
                     return@launch
                 }
 
@@ -156,7 +156,7 @@ fun UhidRootWorkbenchControls(
                 UhidRootStrategy.compatibilityError(strategy, runtime.kernelRelease, Build.DEVICE)?.let {
                     throw IllegalStateException(it)
                 }
-                appendLog("[UHIDRoot] 内核版本自动匹配：${runtime.kernelRelease} → ${strategy.label}\n")
+                appendLog("[UHIDRoot] Kernel version auto-matched: ${runtime.kernelRelease} → ${strategy.label}\n")
                 // Resolve after preparation so an asynchronously refreshed manager is not stale.
                 val selectedManager = currentManagerPackage
                 val selectedKsud = currentKsudPath
@@ -171,12 +171,12 @@ fun UhidRootWorkbenchControls(
                             selectedManager,
                             selectedKsud,
                         )
-                        appendLog("[UHIDRoot] 配置来源：${prepared.source}；${validation.summary}\n")
+                        appendLog("[UHIDRoot] Profile source: ${prepared.source}; ${validation.summary}\n")
                         validation.warnings.forEach { appendLog("[UHIDRoot] WARNING: $it\n") }
-                        check(validation.ready) { validation.errors.joinToString("；") }
+                        check(validation.ready) { validation.errors.joinToString(";") }
                         prepared.json
                     } else {
-                        check(selectedManager.isNotBlank()) { "未选择 KernelSU 管理器" }
+                        check(selectedManager.isNotBlank()) { "No KernelSU manager selected" }
                         ""
                     }
                     UhidRootRunner.run(
@@ -198,10 +198,10 @@ fun UhidRootWorkbenchControls(
                     ) + "\n",
                 )
             } catch (error: CancellationException) {
-                appendLog("[UHIDRoot] 已停止；若 Native 已开始，设备侧状态需重新检查。\n")
+                appendLog("[UHIDRoot] Stopped; if native work has already started, the device-side state needs to be re-checked.\n")
                 throw error
             } catch (error: Exception) {
-                if (control.isStopped) appendLog("[UHIDRoot] 已停止；设备侧状态需重新检查。\n")
+                if (control.isStopped) appendLog("[UHIDRoot] Stopped; device-side state needs to be re-checked.\n")
                 else appendLog("[UHIDRoot] ERROR: ${error.message ?: error.javaClass.simpleName}\n")
             } finally {
                 withContext(NonCancellable + Dispatchers.Main.immediate) {
@@ -218,7 +218,7 @@ fun UhidRootWorkbenchControls(
     fun stopRun() {
         activeRunControl?.stop()
         runJob?.cancel()
-        appendLog("[UHIDRoot] 正在停止…\n")
+        appendLog("[UHIDRoot] Stopping...\n")
     }
 
     Column(
@@ -230,8 +230,8 @@ fun UhidRootWorkbenchControls(
             value = otaUrl,
             onValueChange = { otaUrl = it },
             enabled = wirelessReady && !busy,
-            label = { Text("OTA 链接（可选）") },
-            placeholder = { Text("留空时自动通过 ROM V2 获取") },
+            label = { Text("OTA link (optional)") },
+            placeholder = { Text("Leave empty to fetch automatically via ROM V2") },
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
             keyboardOptions = KeyboardOptions(
@@ -250,7 +250,7 @@ fun UhidRootWorkbenchControls(
                 shape = MaterialTheme.shapes.medium,
                 onClick = { bootPicker.launch(arrayOf("*/*")) },
             ) {
-                Text(if (parsingBoot) "解析中…" else "解析本地 boot")
+                Text(if (parsingBoot) "Parsing..." else "Parse local boot")
             }
             if (runningRun) {
                 OutlinedButton(
@@ -258,7 +258,7 @@ fun UhidRootWorkbenchControls(
                     shape = MaterialTheme.shapes.medium,
                     onClick = ::stopRun,
                 ) {
-                    Text("停止")
+                    Text("Stop")
                 }
             } else {
                 Button(
@@ -267,7 +267,7 @@ fun UhidRootWorkbenchControls(
                     shape = MaterialTheme.shapes.medium,
                     onClick = ::startRun,
                 ) {
-                    Text("开始提权")
+                    Text("Start privilege escalation")
                 }
             }
         }

@@ -34,26 +34,26 @@ internal class UhidRootPreparedCache(root: File) {
         val attempt = Attempt(runtime, UUID.randomUUID().toString())
         pending[file] = attempt.id
         // Revoke before any input/OTA work. On I/O failure don't parse; this process stays blocked.
-        check(!file.isDirectory) { "缓存位置不是文件" }
+        check(!file.isDirectory) { "Cache location is not a file" }
         Files.deleteIfExists(file.toPath())
         attempt
     }
 
     private fun checkMeta(meta: JSONObject, runtime: UhidRootRuntime) {
         require(meta.opt("schema") == 2 && meta.opt("release") == runtime.kernelRelease &&
-            meta.getJSONArray("problems").length() == 0) { "标定元数据不可用或不属于当前结果" }
+            meta.getJSONArray("problems").length() == 0) { "Calibration metadata unavailable or does not belong to the current result" }
     }
 
     fun publish(attempt: Attempt, profile: String, metadata: String?) {
-        require(profile.isNotBlank() && !metadata.isNullOrBlank()) { "缺少配置或元数据，未保存" }
+        require(profile.isNotBlank() && !metadata.isNullOrBlank()) { "Missing profile or metadata, not saved" }
         val meta = JSONObject(metadata)
         checkMeta(meta, attempt.runtime)
         val bytes = JSONObject().put("version", VERSION).put("id", attempt.id)
             .put("profile", profile).put("metadata", meta).toString().toByteArray(Charsets.UTF_8)
-        require(bytes.size in 1..MAX_BYTES) { "缓存记录大小无效" }
+        require(bytes.size in 1..MAX_BYTES) { "Invalid cache record size" }
         synchronized(lock) {
             val file = slot(attempt.runtime)
-            check(pending[file] == attempt.id) { "解析结果已经过期，未保存" }
+            check(pending[file] == attempt.id) { "Parse result has expired, not saved" }
             Files.createDirectories(directory.toPath())
             val tmp = File.createTempFile(".pending-", ".tmp", directory)
             try {
@@ -70,14 +70,14 @@ internal class UhidRootPreparedCache(root: File) {
     fun read(runtime: UhidRootRuntime, selected: Attempt? = null): String? = synchronized(lock) {
         val file = slot(runtime)
         if (file in pending || !file.isFile) return@synchronized null
-        require(file.length() in 1..MAX_BYTES.toLong()) { "缓存记录大小无效" }
+        require(file.length() in 1..MAX_BYTES.toLong()) { "Invalid cache record size" }
         val record = JSONObject(file.readText(Charsets.UTF_8))
-        require(record.opt("version") == VERSION) { "缓存校验版本不匹配" }
+        require(record.opt("version") == VERSION) { "Cache validation version mismatch" }
         val id = record.opt("id") as? String
-        require(!id.isNullOrBlank()) { "缓存缺少解析批次" }
+        require(!id.isNullOrBlank()) { "Cache is missing the parse batch" }
         if (selected != null && (selected.runtime != runtime || selected.id != id)) return@synchronized null
         checkMeta(record.getJSONObject("metadata"), runtime)
         (record.get("profile") as? String)?.takeIf { it.isNotBlank() }
-            ?: throw IllegalArgumentException("缓存缺少配置正文")
+            ?: throw IllegalArgumentException("Cache is missing the profile body")
     }
 }

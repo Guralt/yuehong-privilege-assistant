@@ -116,9 +116,9 @@ class EkConfigGenTest {
         bad["root_user"] = 0L
         try {
             EkConfigGen.emitCfgBlob(bad, offsets, EkMeasured())
-            fail("缺锚点应拒绝生成")
+            fail("Missing anchors should refuse generation")
         } catch (e: IllegalArgumentException) {
-            assertTrue(e.message!!.contains("锚点"))
+            assertTrue(e.message!!.contains("anchor"))
         }
     }
 

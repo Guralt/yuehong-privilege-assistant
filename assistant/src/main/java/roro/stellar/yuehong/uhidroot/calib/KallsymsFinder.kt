@@ -51,10 +51,10 @@ object KallsymsFinder {
     fun find(image: ByteArray, onProgress: (String) -> Unit = {}): Result? {
         val buf = ByteBuffer.wrap(image).order(ByteOrder.LITTLE_ENDIAN)
 
-        onProgress("扫描 markers…")
+        onProgress("Scanning markers...")
         val markerCandidates = findMarkers(buf, image.size)
         if (markerCandidates.isEmpty()) return null
-        onProgress("markers 候选 ${markerCandidates.size} 组")
+        onProgress("${markerCandidates.size} marker candidate groups")
 
         for ((markersOff, mCount) in markerCandidates) {
             val markers = IntArray(mCount) { buf.getInt(markersOff + 4 * it) }
@@ -62,7 +62,7 @@ object KallsymsFinder {
             // A. 6.4+ 布局
             modernLayout(buf, image, markersOff, markers, onProgress)?.let { return it }
             // B. 旧布局（offsets/base 在 names 前，token 表要扫描定位）
-            onProgress("新布局不匹配，尝试旧布局（6.1/5.15）…")
+            onProgress("New layout does not match, trying old layout (6.1/5.15)...")
             legacyLayout(buf, image, markersOff, markers, onProgress)?.let { return it }
             // C. 绝对地址表（4.19 / 5.4 vendor，没有 BASE_RELATIVE）
             absoluteLayout(buf, image, markersOff, markers, onProgress)?.let { return it }
@@ -89,11 +89,11 @@ object KallsymsFinder {
         val offsetsOff = align(tiOff + 512, 4)
 
         val namesStart = findNamesStart(buf, image, tokens, markersOff, markers, onProgress) ?: run {
-            onProgress("旧布局：没找到 names 起点")
+            onProgress("Old layout: names start not found")
             return null
         }
 
-        onProgress("解码符号表…")
+        onProgress("Decoding symbol table...")
         val walked = walkNames(buf, namesStart, markersOff, mCount)
         val count = walked.first
         if (count <= 0 || walked.second.size < mCount) return null
@@ -107,7 +107,7 @@ object KallsymsFinder {
         val symbols = buildSymbols(buf, image, tokens, namesStart, count, offsetsOff, base)
         if (symbols.isEmpty()) return null
         if (!sanityOk(symbols, base)) return null
-        onProgress("符号 ${symbols.size} 个，base=${hex(base)}（新布局）")
+        onProgress("${symbols.size} symbols, base=${hex(base)} (new layout)")
         return Result(symbols, count, base, markersOff)
     }
 
@@ -123,32 +123,32 @@ object KallsymsFinder {
         val mCount = markers.size
 
         // 1) token 表：从 markers 之后扫描，用 token_index 逐项校验
-        onProgress("旧布局：扫描 token 表（从 0x${(markersOff + 4 * mCount).toString(16)} 起）")
+        onProgress("Old layout: scanning token table (from 0x${(markersOff + 4 * mCount).toString(16)})")
         val tokens = scanTokenTable(buf, image, markersOff + 4 * mCount) ?: run {
-            onProgress("旧布局：没找到 token 表")
+            onProgress("Old layout: token table not found")
             return null
         }
         // 2) names 起点：走 256 条要正好等于 markers[1]
         val namesStart = findNamesStart(buf, image, tokens, markersOff, markers, onProgress) ?: run {
-            onProgress("旧布局：没找到 names 起点")
+            onProgress("Old layout: names start not found")
             return null
         }
-        onProgress("旧布局：names @ 0x${namesStart.toString(16)}")
+        onProgress("Old layout: names @ 0x${namesStart.toString(16)}")
 
         val walked = walkNames(buf, namesStart, markersOff, mCount)
         val count = walked.first
-        if (count <= 0) { onProgress("旧布局：names 走不通"); return null }
+        if (count <= 0) { onProgress("Old layout: names walk failed"); return null }
         if (!markersMatch(walked.second, markers)) {
-            onProgress("旧布局：markers 对不上（count=$count）")
+            onProgress("Old layout: markers do not match (count=$count)")
             return null
         }
 
         // 3) offsets 数组 + relative_base：在 names 之前回溯定位
         //    判据：base 是 4 KiB 对齐的内核 VA，且 base - 4*count 处 offsets[0] == 0
         //    （符号 0 就是 _text，偏移必为 0），再抽样检查单调性
-        onProgress("旧布局：回溯定位 offsets/base…")
+        onProgress("Old layout: backtracking to locate offsets/base...")
         val located = findOffsetsAndBase(buf, namesStart, count) ?: run {
-            onProgress("旧布局：没找到 offsets/base")
+            onProgress("Old layout: offsets/base not found")
             return null
         }
         val (offsetsOff, base) = located
@@ -156,10 +156,10 @@ object KallsymsFinder {
         val symbols = buildSymbols(buf, image, tokens, namesStart, count, offsetsOff, base)
         if (symbols.isEmpty()) return null
         if (!sanityOk(symbols, base)) {
-            onProgress("旧布局：_text 与 base 对不上")
+            onProgress("Old layout: _text does not match base")
             return null
         }
-        onProgress("符号 ${symbols.size} 个，base=${hex(base)}（旧布局）")
+        onProgress("${symbols.size} symbols, base=${hex(base)} (old layout)")
         return Result(symbols, count, base, markersOff)
     }
 
@@ -179,32 +179,32 @@ object KallsymsFinder {
     ): Result? {
         val mCount = markers.size
         val tokens = scanTokenTable(buf, image, markersOff + 4 * mCount) ?: run {
-            onProgress("绝对表：没找到 token 表")
+            onProgress("Absolute table: token table not found")
             return null
         }
         val namesStart = findNamesStart(buf, image, tokens, markersOff, markers, onProgress) ?: run {
-            onProgress("绝对表：没找到 names 起点")
+            onProgress("Absolute table: names start not found")
             return null
         }
         val walked = walkNames(buf, namesStart, markersOff, mCount)
         val count = walked.first
-        if (count <= 0) { onProgress("绝对表：names 走不通"); return null }
+        if (count <= 0) { onProgress("Absolute table: names walk failed"); return null }
         if (!markersMatch(walked.second, markers)) {
-            onProgress("绝对表：markers 对不上（count=$count）")
+            onProgress("Absolute table: markers do not match (count=$count)")
             return null
         }
         val addrOff = findAbsoluteTable(buf, namesStart, count) ?: run {
-            onProgress("绝对表：没找到 addresses")
+            onProgress("Absolute table: addresses not found")
             return null
         }
         val symbols = buildSymbolsAbs(buf, image, tokens, namesStart, count, addrOff)
         if (symbols.isEmpty()) return null
         val base = buf.getLong(addrOff)
         if (!sanityOk(symbols, base)) {
-            onProgress("绝对表：_text 与首项地址对不上")
+            onProgress("Absolute table: _text does not match the first entry address")
             return null
         }
-        onProgress("符号 ${symbols.size} 个，base=${hex(base)}（绝对地址表）")
+        onProgress("${symbols.size} symbols, base=${hex(base)} (absolute address table)")
         return Result(symbols, count, base, markersOff)
     }
 
@@ -510,7 +510,7 @@ object KallsymsFinder {
              * 只有真正的弱候选（通常个位数）才会走完整走表验证。 */
             if (p - lastBeat >= 0x100000) {
                 lastBeat = p
-                onProgress("names 起点：已扫描 " + ((p - from) / 1024) + " KB / " + ((markersOff - from) / 1024) + " KB")
+                onProgress("names start: scanned " + ((p - from) / 1024) + " KB / " + ((markersOff - from) / 1024) + " KB")
             }
             val packed = readRecordHeaderPacked(img, p)
             val len = (packed and 0xFFFF_FFFFL).toInt()
@@ -534,12 +534,12 @@ object KallsymsFinder {
             p++
         }
         if (solutions.size == 1) {
-            onProgress("names 起点：弱候选 " + weak + " 个，唯一完整解 0x" + solutions[0].toString(16))
+            onProgress("names start: " + weak + " weak candidates, unique complete solution 0x" + solutions[0].toString(16))
             return solutions[0]
         }
         onProgress(
-            "names 起点：弱候选 " + weak + " 个，完整解 " + solutions.size + " 个" +
-                if (solutions.size > 1) "（歧义，拒绝）" else "（无法定位）",
+            "names start: " + weak + " weak candidates, " + solutions.size + " complete solutions" +
+                if (solutions.size > 1) "(ambiguous, rejected)" else "(cannot locate)",
         )
         return null
     }

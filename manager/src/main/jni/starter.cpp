@@ -51,7 +51,7 @@
 
 static void run_server(const char *dex_path, const char *main_class, const char *process_name) {
     if (setenv("CLASSPATH", dex_path, true)) {
-        LOGE("无法设置 CLASSPATH\n");
+        LOGE("Failed to set CLASSPATH\n");
         exit(EXIT_FATAL_SET_CLASSPATH);
     }
 
@@ -110,7 +110,7 @@ v_current = (uintptr_t) v + v_size - sizeof(char *); \
     ARG_PUSH_DEBUG_ONLY(argv, "--debug")
     ARG_END(argv)
 
-    LOGD("执行 app_process");
+    LOGD("Executing app_process");
 
     if (execvp((const char *) argv[0], argv)) {
         exit(EXIT_FATAL_APP_PROCESS);
@@ -121,11 +121,11 @@ static void start_server(const char *path, const char *main_class, const char *p
     pid_t pid = fork();
     switch (pid) {
         case -1: {
-            perrorf("错误：无法创建进程\n");
+            perrorf("Error: Failed to create process\n");
             exit(EXIT_FATAL_FORK);
         }
         case 0: {
-            LOGD("子进程");
+            LOGD("Child process");
             setsid();
             chdir("/");
 
@@ -138,8 +138,8 @@ static void start_server(const char *path, const char *main_class, const char *p
             run_server(path, main_class, process_name);
         }
         default: {
-            printf("stellar_server 进程号为 %d\n", pid);
-            printf("stellar_starter 正常退出（退出码 0）\n");
+            printf("stellar_server PID is %d\n", pid);
+            printf("stellar_starter exited normally (exit code 0)\n");
             exit(EXIT_SUCCESS);
         }
     }
@@ -161,26 +161,26 @@ static int check_selinux(const char *s, const char *t, const char *c, const char
 static int switch_cgroup() {
     int pid = getpid();
     if (cgroup::switch_cgroup("/acct", pid)) {
-        printf("切换 cgroup 成功，cgroup 位于 /acct\n");
+        printf("Switched cgroup successfully, cgroup is located at /acct\n");
         return 0;
     }
     if (cgroup::switch_cgroup("/dev/cg2_bpf", pid)) {
-        printf("切换 cgroup 成功，cgroup 位于 /dev/cg2_bpf\n");
+        printf("Switched cgroup successfully, cgroup is located at /dev/cg2_bpf\n");
         return 0;
     }
     if (cgroup::switch_cgroup("/sys/fs/cgroup", pid)) {
-        printf("切换 cgroup 成功，cgroup 位于 /sys/fs/cgroup\n");
+        printf("Switched cgroup successfully, cgroup is located at /sys/fs/cgroup\n");
         return 0;
     }
     char buf[PROP_VALUE_MAX + 1];
     if (__system_property_get("ro.config.per_app_memcg", buf) > 0 &&
         strncmp(buf, "false", 5) != 0) {
         if (cgroup::switch_cgroup("/dev/memcg/apps", pid)) {
-            printf("切换 cgroup 成功，cgroup 位于 /dev/memcg/apps\n");
+            printf("Switched cgroup successfully, cgroup is located at /dev/memcg/apps\n");
             return 0;
         }
     }
-    printf("警告：无法切换 cgroup\n");
+    printf("Warning: Failed to switch cgroup\n");
     fflush(stdout);
     return -1;
 }
@@ -196,11 +196,11 @@ int main(int argc, char *argv[]) {
 
     uid_t uid = getuid();
     if (uid != 0 && uid != 2000) {
-        perrorf("错误：权限不足，需要 root 或 adb 权限（uid=%d）\n", uid);
+        perrorf("Error: Insufficient permission, root or adb permission required (uid=%d)\n", uid);
         exit(EXIT_FATAL_UID);
     }
 
-    printf("检查权限: %s (uid=%d)\n", uid == 0 ? "Root" : "ADB", uid);
+    printf("Checking permission: %s (uid=%d)\n", uid == 0 ? "Root" : "ADB", uid);
     fflush(stdout);
 
     se::init();
@@ -222,14 +222,14 @@ int main(int argc, char *argv[]) {
             res |= check_selinux("u:r:untrusted_app:s0", context, "binder", "transfer");
 
             if (res != 0) {
-                perrorf("错误：SELinux 阻止了应用通过 binder 连接（%s）\n", context);
+                perrorf("Error: SELinux blocked the app from connecting via binder (%s)\n", context);
                 exit(EXIT_FATAL_BINDER_BLOCKED_BY_SELINUX);
             }
             se::freecon(context);
         }
     }
 
-    printf("检查现有服务\n");
+    printf("Checking existing service\n");
     fflush(stdout);
 
     static bool found_existing = false;
@@ -247,21 +247,21 @@ int main(int argc, char *argv[]) {
             return;
 
         found_existing = true;
-        printf("终止现有服务 (PID: %d)\n", pid);
+        printf("Terminating existing service (PID: %d)\n", pid);
         fflush(stdout);
 
         if (kill(pid, SIGKILL) == 0)
-            printf("已终止进程 %d\n", pid);
+            printf("Terminated process %d\n", pid);
         else if (errno == EPERM) {
-            perrorf("错误：无法终止进程 %d，请先从应用中停止现有服务\n", pid);
+            perrorf("Error: Failed to terminate process %d, please stop the existing service from the app first\n", pid);
             exit(EXIT_FATAL_KILL);
         } else {
-            printf("警告：终止进程 %d 失败\n", pid);
+            printf("Warning: Failed to terminate process %d\n", pid);
         }
     });
 
     if (!found_existing) {
-        printf("未发现现有服务\n");
+        printf("No existing service found\n");
         fflush(stdout);
     }
 
@@ -288,18 +288,18 @@ int main(int argc, char *argv[]) {
         }
 
         if (apk_path.empty()) {
-            perrorf("错误：无法获取应用路径\n");
+            perrorf("Error: Failed to get app path\n");
             exit(EXIT_FATAL_PM_PATH);
         }
 
         if (access(apk_path.c_str(), R_OK) != 0) {
-            perrorf("错误：无法访问应用文件\n");
+            perrorf("Error: Cannot access app files\n");
             exit(EXIT_FATAL_PM_PATH);
         }
     }
 
-    printf("启动服务进程\n");
+    printf("Starting service process\n");
     fflush(stdout);
-    LOGD("启动服务器");
+    LOGD("Starting server");
     start_server(apk_path.c_str(), SERVER_CLASS_PATH, SERVER_NAME);
 }

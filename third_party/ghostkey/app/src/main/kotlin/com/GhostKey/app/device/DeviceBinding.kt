@@ -99,9 +99,9 @@ object DeviceBinding {
 
     /** 适用范围说明文案（弹窗 / 设置页共用）。 */
     fun rangeDescription(): String =
-        "CVE-2026-98260 影响 Linux 内核 5.7 至修复版前：6.6 < 6.6.158、6.12 < 6.12.112、" +
-            "6.18 < 6.18.54、7.2 < 7.2.8、7.3 之前，以及 5.10/5.15/6.1 等未修复分支。" +
-            "注意厂商可能回移植修复而不改版本号。"
+        "CVE-2026-98260 affects Linux kernels from 5.7 up to before the fixed versions: 6.6 < 6.6.158, 6.12 < 6.12.112, " +
+            "6.18 < 6.18.54, 7.2 < 7.2.8, before 7.3, and unpatched branches such as 5.10 / 5.15 / 6.1. " +
+            "Note that vendors may backport the fix without changing the version number."
 
     /**
      * 内核参数校验：内核版本须命中目标 KMI，且非模拟器 / 通用内核。
@@ -144,9 +144,9 @@ object DeviceBinding {
     /** 诊断信息：用于日志与提示，指明内核支持性判断结果。 */
     fun diagnosis(profileAvailable: Boolean = false): String =
         if (isAllowed(profileAvailable)) {
-            "内核支持（KMI 达标或已有 profile 覆盖）"
+            "Kernel supported (KMI met or a profile already covers it)"
         } else {
-            "内核不支持：需命中 KMI $TARGET_KERNEL_KMI，或先在设置页导入覆盖当前内核的 profile"
+            "Kernel not supported: must match KMI $TARGET_KERNEL_KMI, or import a profile covering the current kernel from the settings page first"
         }
 
     /** 当前设备描述，用于日志与提示。 */

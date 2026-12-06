@@ -130,7 +130,7 @@ class PrivilegeEscalator(
         try {
             updateStage(EscalationStage.ValidatingCommand)
             val payloadFile = BundledPayloadCatalog.fileFor(appContext, payload)
-                ?: throw IOException("内置提权文件校验失败：" + payload.library)
+                ?: throw IOException("Bundled privilege file verification failed: " + payload.library)
             log("selected payload: " + payload.displayName + " (" + payload.library + ")")
             log("payload SHA-256: " + payload.sha256)
             log("payload command: " + payload.command)
@@ -138,9 +138,9 @@ class PrivilegeEscalator(
 
             updateStage(EscalationStage.InstallingResources)
             val cleanup = shell.removeExistingPayload()
-            if (cleanup.exitCode != 0) throw IOException("清理旧提权文件失败")
+            if (cleanup.exitCode != 0) throw IOException("Failed to clean up old privilege files")
             if (shell.installPayload(payloadFile).exitCode != 0) {
-                throw IOException("写入内置提权文件失败")
+                throw IOException("Failed to write bundled privilege file")
             }
 
             updateStage(EscalationStage.ExecutingPayload)
@@ -150,7 +150,7 @@ class PrivilegeEscalator(
             log("bundled privilege output: " + execution.output.trim().ifBlank { "<empty>" })
             log("bundled privilege exit code=" + execution.exitCode)
             if (execution.exitCode != 0) {
-                fail(EscalationStage.ExecutingPayload, "内置提权命令退出码为 " + execution.exitCode)
+                fail(EscalationStage.ExecutingPayload, "Bundled privilege command exit code: " + execution.exitCode)
                 return
             }
 
@@ -454,7 +454,7 @@ class PrivilegeEscalator(
                 }
                 .onFailure { error ->
                     shell.appendOutput(
-                        "[激活脚本清理失败] ${error.message ?: error.javaClass.simpleName}",
+                        "[Activation script cleanup failed] ${error.message ?: error.javaClass.simpleName}",
                         isError = true,
                     )
                 }
@@ -465,7 +465,7 @@ class PrivilegeEscalator(
         if (activationFailure != null) {
             val reason = activationFailure.message?.takeIf(String::isNotBlank)
                 ?: activationFailure.javaClass.simpleName
-            shell.appendOutput("[KernelSU 激活失败] $reason", isError = true)
+            shell.appendOutput("[KernelSU activation failed] $reason", isError = true)
             mainHandler.post {
                 stage = EscalationStage.Done
                 result = EscalationResult.JailbreakActivationFailure(reason)
@@ -592,7 +592,7 @@ class PrivilegeEscalator(
     }
 
     private fun log(message: String) {
-        shell.appendOutput("[提权] $message")
+        shell.appendOutput("[Privilege escalation] $message")
     }
 
     private fun fail(stage: EscalationStage, reason: String) {
@@ -600,7 +600,7 @@ class PrivilegeEscalator(
             this.stage = EscalationStage.Done
             this.result = EscalationResult.Failure(stage, reason)
         }
-        shell.appendOutput("[提权失败][$stage] $reason", isError = true)
+        shell.appendOutput("[Privilege escalation failed][$stage] $reason", isError = true)
     }
 
     override fun close() {

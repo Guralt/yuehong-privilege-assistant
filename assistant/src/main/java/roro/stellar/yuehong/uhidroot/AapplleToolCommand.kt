@@ -59,7 +59,7 @@ internal object AapplleToolCommand {
         spreadCount: Int = 4096,
         spreadWindowMs: Int = 300,
     ): String {
-        require(PACKAGE_NAME.matches(managerPackage)) { "非法管理器包名：$managerPackage" }
+        require(PACKAGE_NAME.matches(managerPackage)) { "Invalid manager package name: $managerPackage" }
         val sb = StringBuilder(1024)
         sb.append("cd ").append(quote(workDir))
         sb.append(" && CVE99491_SPRAY_UDP=1 CVE99491_KEEP_PERMISSIVE=1")
@@ -75,12 +75,12 @@ internal object AapplleToolCommand {
          * (it holds a kernel-side slot; killing it dangles a pointer and panics). Only warn. */
         sb.append("h=''; for p in \$(pidof tool 2>/dev/null); do ")
         sb.append("[ \"\$(readlink /proc/\$p/exe 2>/dev/null)\" = \"").append(workDir).append("/tool\" ] && h=\"\$h \$p\"; done; ")
-        sb.append("if [ -n \"\$h\" ]; then echo \"[warn] 驻留进程仍在(\$h)：请重启手机后再试，不要直接重试\"; fi; ")
+        sb.append("if [ -n \"\$h\" ]; then echo \"[warn] Resident process still running (\$h): please reboot the phone and try again, do not retry directly\"; fi; ")
         sb.append("if [ \"\$rc\" -ne 0 ]; then echo \"[fail] exploit exited rc=\$rc\"; exit \"\$rc\"; fi; ")
         sb.append("warn=0; ")
         sb.append("if [ -d /sys/module/oplus_secure_guard_new ] || [ -d /sys/module/oplus_secure_guard ]; then ")
-        sb.append("echo \"[warn] oplus_secure_guard 仍在（已上锁设备上可能杀掉后续进程）\"; warn=1; ")
-        sb.append("else echo \"[done] guard 已卸载\"; fi; ")
+        sb.append("echo \"[warn] oplus_secure_guard still present (on locked devices it may kill later processes)\"; warn=1; ")
+        sb.append("else echo \"[done] guard uninstalled\"; fi; ")
         sb.append("monkey -p ").append(quote(managerPackage))
         sb.append(" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1")
         sb.append(" || am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p ")
@@ -90,7 +90,7 @@ internal object AapplleToolCommand {
         sb.append("else echo \"[done] kernelsu=\$k\"; fi; ")
         sb.append("n=0; while [ \$n -lt 25 ] && [ ! -x /system/bin/su ]; do sleep 1; n=\$((n+1)); done; ")
         sb.append("if [ -x /system/bin/su ]; then echo \"[done] su ready\"; ")
-        sb.append("else echo \"[warn] su 未就绪：若管理器里开启了「限制 shell」(shell_su_adb_only)，可能是误报\"; warn=1; fi; ")
+        sb.append("else echo \"[warn] su not ready: if the manager has \"Restrict shell\" (shell_su_adb_only), this may be a false alarm\"; warn=1; fi; ")
         sb.append("if [ \"\$warn\" -ne 0 ]; then exit 4; fi; ")
         sb.append("exit 0")
         return sb.toString()

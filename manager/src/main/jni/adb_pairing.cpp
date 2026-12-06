@@ -54,7 +54,7 @@ static jlong PairingContext_Constructor(JNIEnv *env, jclass clazz, jboolean isCl
 
     auto spake2_ctx = SPAKE2_CTX_new(spake_role, my_name, my_len, their_name, their_len);
     if (spake2_ctx == nullptr) {
-        LOGE("无法创建 SPAKE2 上下文。");
+        LOGE("Failed to create SPAKE2 context.");
         return 0;
     }
 
@@ -65,7 +65,7 @@ static jlong PairingContext_Constructor(JNIEnv *env, jclass clazz, jboolean isCl
     uint8_t key[SPAKE2_MAX_MSG_SIZE];
     int status = SPAKE2_generate_msg(spake2_ctx, key, &key_size, SPAKE2_MAX_MSG_SIZE, (uint8_t *) pswd, pswd_size);
     if (status != 1 || key_size == 0) {
-        LOGE("无法生成 SPAKE2 公钥。");
+        LOGE("Failed to generate SPAKE2 public key.");
 
         env->ReleaseByteArrayElements(jPassword, pswd, 0);
         SPAKE2_CTX_free(spake2_ctx);
@@ -96,7 +96,7 @@ static jboolean PairingContext_InitCipher(JNIEnv *env, jobject obj, jlong ptr, j
     auto their_msg_size = env->GetArrayLength(jTheirMsg);
 
     if (their_msg_size > SPAKE2_MAX_MSG_SIZE) {
-        LOGE("对方消息大小 [%d] 超过最大大小 [%d]。", their_msg_size, SPAKE2_MAX_MSG_SIZE);
+        LOGE("Peer message size [%d] exceeds maximum size [%d].", their_msg_size, SPAKE2_MAX_MSG_SIZE);
         return JNI_FALSE;
     }
 
@@ -110,7 +110,7 @@ static jboolean PairingContext_InitCipher(JNIEnv *env, jobject obj, jlong ptr, j
     env->ReleaseByteArrayElements(jTheirMsg, their_msg, 0);
 
     if (status != 1) {
-        LOGE("无法处理对方的公钥");
+        LOGE("Failed to process the peer public key");
         return JNI_FALSE;
     }
 
@@ -120,14 +120,14 @@ static jboolean PairingContext_InitCipher(JNIEnv *env, jobject obj, jlong ptr, j
     status = HKDF(key, sizeof(key), EVP_sha256(), key_material, key_material_len, nullptr, 0, info,
                   sizeof(info) - 1);
     if (status != 1) {
-        LOGE("HKDF 失败");
+        LOGE("HKDF failed");
         return JNI_FALSE;
     }
 
     ctx->aes_ctx = EVP_AEAD_CTX_new(EVP_aead_aes_128_gcm(), key, sizeof(key), EVP_AEAD_DEFAULT_TAG_LENGTH);
 
     if (!ctx->aes_ctx) {
-        LOGE("创建 EVP_AEAD_CTX 失败");
+        LOGE("Failed to create EVP_AEAD_CTX");
         return JNI_FALSE;
     }
 
@@ -155,7 +155,7 @@ static jbyteArray PairingContext_Encrypt(JNIEnv *env, jobject obj, jlong ptr, jb
     env->ReleaseByteArrayElements(jIn, in, 0);
 
     if (!status) {
-        LOGE("加密失败（输入长度=%d, 输出长度=%" PRIuPTR", 需要长度=%d)", in_size, out_size, in_size);
+        LOGE("Encryption failed (input length=%d, output length=%" PRIuPTR", required length=%d)", in_size, out_size, in_size);
         return nullptr;
     }
     ++ctx->enc_sequence;
@@ -186,7 +186,7 @@ static jbyteArray PairingContext_Decrypt(JNIEnv *env, jobject obj, jlong ptr, jb
     env->ReleaseByteArrayElements(jIn, in, 0);
 
     if (!status) {
-        LOGE("解密失败（输入长度=%d, 输出长度=%" PRIuPTR", 需要长度=%d)", in_size, out_size, in_size);
+        LOGE("Decryption failed (input length=%d, output length=%" PRIuPTR", required length=%d)", in_size, out_size, in_size);
         return nullptr;
     }
     ++ctx->dec_sequence;

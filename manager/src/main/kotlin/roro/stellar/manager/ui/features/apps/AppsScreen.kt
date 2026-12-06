@@ -739,7 +739,7 @@ fun AppListItem(
                 val rawFlag = Stellar.getFlagForUid(uid, permissionType)
                 if (isShizukuApp) shizukuToStellarFlag(rawFlag) else rawFlag
             } catch (e: Exception) {
-                LOGGER.w("获取应用授权状态异常", tr = e)
+                LOGGER.w("Failed to get app authorization status", tr = e)
                 AuthorizationManager.FLAG_ASK
             }
         )
@@ -750,7 +750,7 @@ fun AppListItem(
             try {
                 Stellar.getFlagForUid(uid, StellarApiConstants.PERMISSION_FOLLOW_STARTUP)
             } catch (e: Exception) {
-                LOGGER.w("获取跟随启动权限状态异常", tr = e)
+                LOGGER.w("Failed to get follow-start permission status", tr = e)
                 AuthorizationManager.FLAG_ASK
             }
         )
@@ -928,7 +928,7 @@ fun AppListItem(
                                 Stellar.updateFlagForUid(uid, permissionType, actualFlag)
                                 onUpdateFlag(newFlag)
                             } catch (e: Exception) {
-                                LOGGER.e("更新权限失败", tr = e)
+                                LOGGER.e("Failed to update permission", tr = e)
                             }
                         }
                     )
@@ -947,7 +947,7 @@ fun AppListItem(
                                         newFlag
                                     )
                                 } catch (e: Exception) {
-                                    LOGGER.e("更新跟随启动权限失败", tr = e)
+                                    LOGGER.e("Failed to update follow-start permission", tr = e)
                                 }
                             }
                         )

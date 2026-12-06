@@ -39,17 +39,17 @@ fun StartWirelessAdbCard(
         stellarStatus == StellarStatus.NeedsPermission || stellarStatus == StellarStatus.Granted
     )
     val label = when {
-        connected -> "已连接"
-        wirelessDebugEnabled && stellarStatus == StellarStatus.Checking -> "检查中"
-        wirelessDebugEnabled -> "未就绪"
-        else -> "未开启"
+        connected -> "Connected"
+        wirelessDebugEnabled && stellarStatus == StellarStatus.Checking -> "Checking"
+        wirelessDebugEnabled -> "Not ready"
+        else -> "Not enabled"
     }
     val detail = when {
-        wirelessDebugEnabled && stellarStatus == StellarStatus.NeedsPermission -> "Stellar 服务已连接，请完成应用授权"
-        connected -> "无线调试已开启，Stellar 服务已连接"
-        wirelessDebugEnabled && stellarStatus == StellarStatus.Checking -> "无线调试已开启，正在检查 Stellar 服务"
-        wirelessDebugEnabled -> "无线调试已开启，点击卡片可启动 Stellar 服务"
-        else -> "点击卡片启动 Stellar 服务并激活无线调试"
+        wirelessDebugEnabled && stellarStatus == StellarStatus.NeedsPermission -> "Stellar service connected, please complete app authorization"
+        connected -> "Wireless debugging enabled, Stellar service connected"
+        wirelessDebugEnabled && stellarStatus == StellarStatus.Checking -> "Wireless debugging enabled, checking Stellar service"
+        wirelessDebugEnabled -> "Wireless debugging enabled, tap the card to start the Stellar service"
+        else -> "Tap the card to start the Stellar service and enable wireless debugging"
     }
     val statusColor = when {
         connected -> MaterialTheme.colorScheme.primary

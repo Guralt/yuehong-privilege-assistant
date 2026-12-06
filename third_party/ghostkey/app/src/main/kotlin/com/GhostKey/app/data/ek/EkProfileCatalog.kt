@@ -64,11 +64,11 @@ class EkProfileCatalog(private val read: (String) -> String?) {
         if (cache.containsKey(file)) return cache[file]
         val text = read("$DIR/$file")
         val profile = if (text == null) {
-            Log.w(TAG, "读取 $file 失败")
+            Log.w(TAG, "Failed to read $file")
             null
         } else {
             runCatching { EkProfile.fromJson(JSONObject(text)) }
-                .onFailure { Log.w(TAG, "解析 $file 失败: ${it.message}") }
+                .onFailure { Log.w(TAG, "Failed to parse $file: ${it.message}") }
                 .getOrNull()
         }
         cache[file] = profile
@@ -97,7 +97,7 @@ class EkProfileCatalog(private val read: (String) -> String?) {
                 )
             }
             out
-        }.onFailure { Log.w(TAG, "index.json 解析失败: ${it.message}") }.getOrDefault(emptyList())
+        }.onFailure { Log.w(TAG, "Failed to parse index.json: ${it.message}") }.getOrDefault(emptyList())
     }
 
     companion object {

@@ -41,7 +41,7 @@ class UserServiceManager {
         val userId = UserHandleCompat.getUserId(callingUid)
 
         if (packageName.isNullOrEmpty() || className.isNullOrEmpty()) {
-            LOGGER.w("参数无效: packageName=%s, className=%s", packageName, className)
+            LOGGER.w("Invalid parameters: packageName=%s, className=%s", packageName, className)
             notifyStartFailed(callback, UserServiceConstants.ERROR_INVALID_ARGS,
                 "Invalid arguments: packageName or className is empty")
             return null
@@ -49,7 +49,7 @@ class UserServiceManager {
 
         val packageInfo = PackageManagerApis.getPackageInfoNoThrow(packageName, 0, userId)
         if (packageInfo == null) {
-            LOGGER.w("包未找到: %s", packageName)
+            LOGGER.w("Package not found: %s", packageName)
             notifyStartFailed(callback, UserServiceConstants.ERROR_PACKAGE_NOT_FOUND,
                 "Package not found: $packageName")
             return null
@@ -57,7 +57,7 @@ class UserServiceManager {
 
         val applicationInfo = packageInfo.applicationInfo
         if (applicationInfo == null) {
-            LOGGER.w("应用信息为空: %s", packageName)
+            LOGGER.w("App info is empty: %s", packageName)
             notifyStartFailed(callback, UserServiceConstants.ERROR_PACKAGE_NOT_FOUND,
                 "Application info is null: $packageName")
             return null
@@ -71,15 +71,15 @@ class UserServiceManager {
         val existingRecord = findRecordByKey(key, callingUid)
         if (existingRecord != null) {
             if (existingRecord.versionCode == versionCode && existingRecord.isConnected) {
-                LOGGER.i("复用已存在的服务: %s", key)
+                LOGGER.i("Reusing existing service: %s", key)
                 try {
                     callback?.onServiceConnected(existingRecord.serviceBinder!!, existingRecord.verificationToken)
                 } catch (e: Exception) {
-                    LOGGER.w(e, "通知复用服务失败")
+                    LOGGER.w(e, "Failed to notify reused service")
                 }
                 return existingRecord.token
             } else {
-                LOGGER.i("停止旧服务以升级: %s", key)
+                LOGGER.i("Stopping old service for upgrade: %s", key)
                 existingRecord.removeSelf(silent = true)
             }
         }
@@ -106,13 +106,13 @@ class UserServiceManager {
         setupApkObserver(record, apkPath)
 
         val cmd = generateStartCommand(record, apkPath, debug, use32Bit)
-        LOGGER.i("启动 UserService: %s", record.className)
+        LOGGER.i("Starting UserService: %s", record.className)
 
         try {
             Runtime.getRuntime().exec(arrayOf("sh", "-c", cmd))
             record.started = true
         } catch (e: Exception) {
-            LOGGER.e(e, "启动 UserService 进程失败")
+            LOGGER.e(e, "Failed to start UserService process")
             removeRecord(record)
             notifyStartFailed(callback, UserServiceConstants.ERROR_PROCESS_START_FAILED,
                 "Failed to start process: ${e.message}")
@@ -125,7 +125,7 @@ class UserServiceManager {
     fun stopUserService(token: String): Boolean {
         val record = servicesByToken[token] ?: return false
 
-        LOGGER.i("停止 UserService: %s", record.className)
+        LOGGER.i("Stopping UserService: %s", record.className)
         record.removeSelf()
         return true
     }
@@ -133,18 +133,18 @@ class UserServiceManager {
     fun attachUserService(binder: IBinder, options: Bundle): Boolean {
         val token = options.getString(UserServiceConstants.OPT_TOKEN)
         if (token == null) {
-            LOGGER.w("attachUserService: 缺少 token")
+            LOGGER.w("attachUserService: missing token")
             return false
         }
 
         val record = servicesByToken[token]
         if (record == null) {
-            LOGGER.w("未找到 token 对应的记录: %s (未授权的启动)", token)
+            LOGGER.w("No record found for token: %s (unauthorized start)", token)
             return false
         }
 
         val pid = options.getInt(UserServiceConstants.OPT_PID, -1)
-        LOGGER.i("UserService 已附加: token=%s, package=%s, pid=%d",
+        LOGGER.i("UserService attached: token=%s, package=%s, pid=%d",
             token, record.packageName, pid)
 
         record.onServiceAttached(binder, pid)
@@ -162,7 +162,7 @@ class UserServiceManager {
     }
 
     fun onClientDisconnected(callingUid: Int, callingPid: Int) {
-        LOGGER.i("客户端断开连接: uid=%d, pid=%d", callingUid, callingPid)
+        LOGGER.i("Client disconnected: uid=%d, pid=%d", callingUid, callingPid)
 
         val recordsToRemove = servicesByToken.values.filter { record ->
             record.callingUid == callingUid &&
@@ -170,7 +170,7 @@ class UserServiceManager {
         }
 
         for (record in recordsToRemove) {
-            LOGGER.i("停止一次性服务: package=%s, class=%s",
+            LOGGER.i("Stopping one-time service: package=%s, class=%s",
                 record.packageName, record.className)
             record.removeSelf()
         }
@@ -200,10 +200,10 @@ class UserServiceManager {
             val newPi = PackageManagerApis.getPackageInfoNoThrow(record.packageName, 0, userId)
 
             if (newPi == null) {
-                LOGGER.i("包已移除，停止服务: %s", record.packageName)
+                LOGGER.i("Package removed, stopping service: %s", record.packageName)
                 record.removeSelf()
             } else {
-                LOGGER.i("包已更新，服务将在下次请求时重启")
+                LOGGER.i("Package updated, service will restart on next request")
             }
         }
 
@@ -257,7 +257,7 @@ class UserServiceManager {
         try {
             callback?.onServiceStartFailed(errorCode, message)
         } catch (e: Exception) {
-            LOGGER.w(e, "通知启动失败失败")
+            LOGGER.w(e, "Failed to notify start failure")
         }
     }
 }

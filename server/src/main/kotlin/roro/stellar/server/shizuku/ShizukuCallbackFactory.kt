@@ -60,23 +60,23 @@ object ShizukuCallbackFactory {
                 val packages = PackageManagerApis.getPackagesForUidNoThrow(uid)
                 val packageName = packages.firstOrNull() ?: return
 
-                LOGGER.i("Shizuku 权限请求: uid=$uid, pid=$pid, pkg=$packageName, code=$requestCode")
+                LOGGER.i("Shizuku permission request: uid=$uid, pid=$pid, pkg=$packageName, code=$requestCode")
 
                 val ai = PackageManagerApis.getApplicationInfoNoThrow(packageName, 0, userId) ?: run {
-                    LOGGER.w("无法获取应用信息: $packageName")
+                    LOGGER.w("Failed to get app info: $packageName")
                     return
                 }
 
                 val currentFlag = configManager.getPermissionFlag(uid, ShizukuApiConstants.PERMISSION_NAME)
 
                 if (currentFlag == ConfigManager.FLAG_DENIED) {
-                    LOGGER.i("Shizuku 权限已被永久拒绝: uid=$uid")
+                    LOGGER.i("Shizuku permission permanently denied: uid=$uid")
                     shizukuNotifier.notifyPermissionResult(uid, pid, requestCode, false)
                     return
                 }
 
                 if (currentFlag == ConfigManager.FLAG_GRANTED) {
-                    LOGGER.i("Shizuku 权限已被永久授权: uid=$uid")
+                    LOGGER.i("Shizuku permission permanently granted: uid=$uid")
                     shizukuNotifier.notifyPermissionResult(uid, pid, requestCode, true)
                     return
                 }

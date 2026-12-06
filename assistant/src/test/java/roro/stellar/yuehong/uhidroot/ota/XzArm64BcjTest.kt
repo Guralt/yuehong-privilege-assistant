@@ -19,7 +19,7 @@ class XzArm64BcjTest {
             java.io.File("src/test/resources/bcj/" + name),
             java.io.File("app/src/test/resources/bcj/" + name),
         )
-        val file = candidates.firstOrNull { it.isFile } ?: error("找不到夹具 " + name)
+        val file = candidates.firstOrNull { it.isFile } ?: error("Fixture not found: " + name)
         return file.readBytes()
     }
 

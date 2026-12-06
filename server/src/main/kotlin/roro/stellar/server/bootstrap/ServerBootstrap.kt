@@ -23,7 +23,7 @@ object ServerBootstrap {
     fun waitSystemService(name: String) {
         while (ServiceManager.getService(name) == null) {
             try {
-                LOGGER.i("服务 $name 尚未启动，等待 1 秒。")
+                LOGGER.i("Service $name has not started yet, waiting 1 second.")
                 Thread.sleep(1000)
             } catch (_: InterruptedException) {
             }

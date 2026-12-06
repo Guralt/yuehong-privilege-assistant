@@ -43,7 +43,7 @@ open class ShizukuProvider : ContentProvider() {
     private fun handleSendBinder(extras: Bundle) {
         val container = extras.getParcelable<BinderContainer>(EXTRA_BINDER)
         if (container?.binder != null) {
-            Log.i(TAG, "收到 Shizuku Binder")
+            Log.i(TAG, "Received Shizuku Binder")
             ShizukuCompat.onBinderReceived(container.binder, context!!.packageName)
         }
     }

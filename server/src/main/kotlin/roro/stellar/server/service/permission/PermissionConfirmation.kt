@@ -39,7 +39,7 @@ class PermissionConfirmation {
         }
 
         if (pi == null && !isWorkProfileUser) {
-            LOGGER.w("在非工作配置文件用户 $userId 中未找到管理器，撤销权限")
+            LOGGER.w("Manager not found for non-work-profile user $userId, revoking permission")
             clientRecord.dispatchRequestPermissionResult(
                 requestCode,
                 allowed = false,

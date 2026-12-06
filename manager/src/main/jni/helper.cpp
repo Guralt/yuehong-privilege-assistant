@@ -19,7 +19,7 @@ static jint setcontext(JNIEnv *env, jobject thiz, jstring jName) {
         return -1;
 
     int res = se::setcon(name);
-    if (res == -1) PLOGE("设置 SELinux 上下文 %s", name);
+    if (res == -1) PLOGE("Setting SELinux context %s", name);
 
     env->ReleaseStringUTFChars(jName, name);
 
@@ -63,7 +63,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     se::init();
 
     if (!registerNatives(env)) {
-        LOGE("注册原生方法 NativeHelper 失败");
+        LOGE("Failed to register native methods for NativeHelper");
         return -1;
     }
 

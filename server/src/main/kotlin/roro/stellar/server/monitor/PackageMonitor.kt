@@ -20,11 +20,11 @@ object PackageMonitor {
                 ALL_EVENTS
             ) {
                 override fun onEvent(event: Int, path: String?) {
-                    LOGGER.w("外部存储目录事件: event=${eventToString(event)}, path=$path, exists=${externalDataDir.exists()}")
+                    LOGGER.w("External storage directory event: event=${eventToString(event)}, path=$path, exists=${externalDataDir.exists()}")
 
                     if (event and DELETE_SELF != 0 || event and MOVED_FROM != 0) {
                         if (!externalDataDir.exists()) {
-                            LOGGER.w("管理器应用外部存储目录已被删除，正在退出...")
+                            LOGGER.w("Manager app external storage directory deleted, exiting...")
                             exitProcess(ServerConstants.MANAGER_APP_NOT_FOUND)
                         }
                     }
@@ -32,7 +32,7 @@ object PackageMonitor {
             }
             dirObserver.startWatching()
         } else {
-            LOGGER.w("外部存储目录不存在，将在下次启动时创建")
+            LOGGER.w("External storage directory does not exist, will be created on next startup")
         }
     }
 

@@ -203,7 +203,7 @@ class ConfigManager {
             )
 
             if (applicationInfo == null) {
-                LOGGER.w("无法获取应用信息: %s, 使用默认权限", packageName)
+                LOGGER.w("Failed to get app info: %s, using default permissions", packageName)
                 val packages = mutableListOf(packageName)
                 updateLocked(uid, packages)
                 return
@@ -217,7 +217,7 @@ class ConfigManager {
                 }
             }
 
-            LOGGER.i("应用 %s 声明的权限: %s", packageName, declaredPermissions.toString())
+            LOGGER.i("Permissions declared by app %s: %s", packageName, declaredPermissions.toString())
 
             val entry = PackageEntry()
             entry.packages.add(packageName)
@@ -233,7 +233,7 @@ class ConfigManager {
             config.packages[uid] = entry
             scheduleWriteLocked()
 
-            LOGGER.i("已创建配置: uid=%d, package=%s, permissions=%s",
+            LOGGER.i("Created config: uid=%d, package=%s, permissions=%s",
                 uid, packageName, entry.permissions.toString())
         }
     }
@@ -275,10 +275,10 @@ class ConfigManager {
             val packages = PackageManagerApis.getPackagesForUidNoThrow(uid)
             entry.packages.addAll(packages)
             config.packages[uid] = entry
-            LOGGER.i("为 uid=%d 创建新配置以保存权限 %s", uid, permission)
+            LOGGER.i("Created new config for uid=%d to save permission %s", uid, permission)
         } else if (entry.packages.isEmpty()) {
             entry.packages.addAll(PackageManagerApis.getPackagesForUidNoThrow(uid))
-            LOGGER.i("为 uid=%d 的权限配置补全包名: %s", uid, entry.packages.toString())
+            LOGGER.i("Filled in package name for uid=%d permission config: %s", uid, entry.packages.toString())
         }
         entry.permissions[permission] = newFlag
         scheduleWriteLocked()
@@ -311,7 +311,7 @@ class ConfigManager {
         synchronized(this) {
             if (config.shizukuCompatEnabled != enabled) {
                 config.shizukuCompatEnabled = enabled
-                LOGGER.i("Shizuku 兼容层状态已更改: %s", if (enabled) "启用" else "禁用")
+                LOGGER.i("Shizuku compatibility layer state changed: %s", if (enabled) "enabled" else "disabled")
                 scheduleWriteLocked()
             }
         }
@@ -336,7 +336,7 @@ class ConfigManager {
         synchronized(this) {
             if (config.daemonEnabled != enabled) {
                 config.daemonEnabled = enabled
-                LOGGER.i("进程守护状态已更改: %s", if (enabled) "启用" else "禁用")
+                LOGGER.i("Process daemon state changed: %s", if (enabled) "enabled" else "disabled")
                 scheduleWriteLocked()
             }
         }
@@ -365,7 +365,7 @@ class ConfigManager {
                     ?: return null
                 IContentProviderUtils.callCompat(provider, null, MANAGER_PROVIDER, method, null, extras ?: Bundle())
             } catch (tr: Throwable) {
-                LOGGER.e(tr, "ContentProvider 调用失败: %s", method)
+                LOGGER.e(tr, "ContentProvider call failed: %s", method)
                 null
             } finally {
                 if (provider != null) {
@@ -378,7 +378,7 @@ class ConfigManager {
             return try {
                 val reply = callProvider("loadConfig", null)
                 if (reply == null) {
-                    LOGGER.w("从 manager 加载配置失败: 返回 null，使用默认值并跳过初始化写入")
+                    LOGGER.w("Failed to load config from manager: returned null, using defaults and skipping initial write")
                     return Pair(StellarConfig(), false)
                 }
                 val json = reply.getString("configJson")
@@ -386,11 +386,11 @@ class ConfigManager {
                     val config = GSON_IN.fromJson(json, StellarConfig::class.java) ?: StellarConfig()
                     Pair(config, true)
                 } else {
-                    LOGGER.i("manager 无配置，使用默认值")
+                    LOGGER.i("No config in manager, using defaults")
                     Pair(StellarConfig(), true)
                 }
             } catch (tr: Throwable) {
-                LOGGER.w(tr, "从 manager 加载配置失败，使用默认值，跳过初始化写入")
+                LOGGER.w(tr, "Failed to load config from manager, using defaults and skipping initial write")
                 Pair(StellarConfig(), false)
             }
         }
@@ -405,12 +405,12 @@ class ConfigManager {
                 val extras = Bundle().apply { putString("configJson", json) }
                 val result = callProvider("saveConfig", extras)
                 if (result != null) {
-                    LOGGER.v("配置已保存到 manager")
+                    LOGGER.v("Config saved to manager")
                 } else {
-                    LOGGER.w("保存配置到 manager 失败: 返回 null")
+                    LOGGER.w("Failed to save config to manager: returned null")
                 }
             } catch (tr: Throwable) {
-                LOGGER.e(tr, "保存配置到 manager 失败")
+                LOGGER.e(tr, "Failed to save config to manager")
             }
         }
     }

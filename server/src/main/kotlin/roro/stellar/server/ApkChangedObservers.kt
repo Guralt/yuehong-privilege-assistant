@@ -33,7 +33,7 @@ class ApkChangedObserver(private val path: String) : FileObserver(path, DELETE o
     fun addListener(listener: ApkChangedListener): Boolean = listeners.add(listener)
 
     override fun onEvent(event: Int, path: String?) {
-        Log.d("StellarServer", "事件: ${eventToString(event)} $path")
+        Log.d("StellarServer", "Event: ${eventToString(event)} $path")
 
         if ((event and IN_IGNORED) != 0) return
 
@@ -48,12 +48,12 @@ class ApkChangedObserver(private val path: String) : FileObserver(path, DELETE o
 
     override fun startWatching() {
         super.startWatching()
-        Log.d("StellarServer", "开始监听 $path")
+        Log.d("StellarServer", "Started watching $path")
     }
 
     override fun stopWatching() {
         super.stopWatching()
-        Log.d("StellarServer", "停止监听 $path")
+        Log.d("StellarServer", "Stopped watching $path")
     }
 }
 

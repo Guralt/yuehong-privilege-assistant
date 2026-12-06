@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">月虹提权助手</string>
+    <string name="app_name" translatable="false">Yuehong Privilege Assistant</string>
 
     <!-- Navigation -->
     <string name="nav_home">Start</string>

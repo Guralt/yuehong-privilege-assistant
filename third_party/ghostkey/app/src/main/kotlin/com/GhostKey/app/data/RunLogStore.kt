@@ -11,11 +11,11 @@ import java.util.Locale
 
 /** 一次运行的结局。 */
 enum class RunResult(val label: String) {
-    RUNNING("进行中"),
-    SUCCESS("成功"),
-    FAILED("失败"),
-    STOPPED("已停止"),
-    INTERRUPTED("中断"),
+    RUNNING("Running"),
+    SUCCESS("Success"),
+    FAILED("Failed"),
+    STOPPED("Stopped"),
+    INTERRUPTED("Interrupted"),
 }
 
 /**
@@ -132,13 +132,13 @@ class RunLogStore(private val dir: File) {
 
     /** 某次运行的完整文本（信息头 + 正文），用于导出/复制。 */
     fun textOf(meta: RunLogMeta): String = buildString {
-        appendLine("# 第 ${meta.runId} 次运行")
-        appendLine("# 开始：" + fmtFull(meta.startedAt))
-        if (meta.device.isNotBlank()) appendLine("# 设备：" + meta.device)
-        if (meta.kernel.isNotBlank()) appendLine("# 内核：" + meta.kernel)
-        if (meta.profile.isNotBlank()) appendLine("# Profile：" + meta.profile)
+        appendLine("# Run #${meta.runId}")
+        appendLine("# Started: " + fmtFull(meta.startedAt))
+        if (meta.device.isNotBlank()) appendLine("# Device: " + meta.device)
+        if (meta.kernel.isNotBlank()) appendLine("# Kernel: " + meta.kernel)
+        if (meta.profile.isNotBlank()) appendLine("# Profile: " + meta.profile)
         val code = meta.exitCode?.let { " (exit=$it)" } ?: ""
-        appendLine("# 结果：" + meta.result.label + code + " · 耗时 " + fmtDuration(meta.durationMs))
+        appendLine("# Result: " + meta.result.label + code + " · took " + fmtDuration(meta.durationMs))
         appendLine()
         readBody(meta).forEach { appendLine(it) }
     }
@@ -367,7 +367,7 @@ class RunLogStore(private val dir: File) {
             val totalSec = ms / 1000
             val m = totalSec / 60
             val s = totalSec % 60
-            return if (m > 0) "${m}分${s}秒" else "${s}秒"
+            return if (m > 0) "${m}m ${s}s" else "${s}s"
         }
     }
 }

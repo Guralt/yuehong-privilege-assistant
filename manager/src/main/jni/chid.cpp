@@ -59,7 +59,7 @@ static void extract_uidgids(const char *uidgids, uid_t *uid, gid_t *gid,
     }
 
     if (nexttok && gids_found == *gids_count) {
-        perrorf("chid: 组 ID 数量过多\n");
+        perrorf("chid: too many group IDs\n");
     }
 
     *gids_count = gids_found;
@@ -71,7 +71,7 @@ int main(int argc, char **argv) {
     gid_t gid, gids[10];
     myuid = getuid();
     if (myuid != 0 && myuid != 2000) {
-        perrorf("chid: uid %d 不允许调用 chid\n", myuid);
+        perrorf("chid: uid %d is not allowed to call chid\n", myuid);
         return 1;
     }
 
@@ -83,23 +83,23 @@ int main(int argc, char **argv) {
 
         if (gids_count) {
             if (setgroups(gids_count, gids)) {
-                perrorf("chid: 设置 groups 失败\n");
+                perrorf("chid: failed to set groups\n");
                 return 1;
             }
         }
     }
 
     if (setgid(gid) || setuid(uid)) {
-        perrorf("chid: 切换 uid 或 gid 时权限被拒绝\n");
+        perrorf("chid: permission denied while switching uid or gid\n");
         return 1;
     }
 
-    printf("chid: 已切换到 uid=%d, gid=%d\n", getuid(), getgid());
+    printf("chid: switched to uid=%d, gid=%d\n", getuid(), getgid());
 
     if (argc == 3) {
         if (execlp(argv[2], argv[2], NULL) < 0) {
             int saved_errno = errno;
-            perrorf("chid: 执行 %s 失败，错误: %s\n", argv[2], strerror(errno));
+            perrorf("chid: failed to exec %s, error: %s\n", argv[2], strerror(errno));
             return -saved_errno;
         }
     } else if (argc > 3) {
@@ -109,12 +109,12 @@ int main(int argc, char **argv) {
 
         if (execvp(argv[2], exec_args) < 0) {
             int saved_errno = errno;
-            perrorf("chid: 执行 %s 失败，错误: %s\n", argv[2], strerror(errno));
+            perrorf("chid: failed to exec %s, error: %s\n", argv[2], strerror(errno));
             return -saved_errno;
         }
     }
 
     execlp("/system/bin/sh", "sh", NULL);
-    perrorf("chid: 执行 shell 失败\n");
+    perrorf("chid: failed to exec shell\n");
     return 1;
 }

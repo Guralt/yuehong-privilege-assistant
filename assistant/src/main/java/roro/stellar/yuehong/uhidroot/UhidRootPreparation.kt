@@ -35,7 +35,7 @@ class UhidRootPreparation(context: Context) {
         val outcome = calibrator.run(uri, calibrationTemplateFor(runtime.kernelRelease), progress) { release ->
             builtinFor(release)?.json ?: calibrationTemplateFor(release)
         }
-        return finishCalibration(outcome, "本地 boot", runtime, attempt, onLog).also { localBoot = attempt }
+        return finishCalibration(outcome, "Local boot", runtime, attempt, onLog).also { localBoot = attempt }
     }
 
     suspend fun prepareForRun(
@@ -44,15 +44,15 @@ class UhidRootPreparation(context: Context) {
         onLog: (String) -> Unit,
     ): PreparedProfile = withContext(Dispatchers.IO) {
         currentCoroutineContext().ensureActive()
-        require(runtime.kernelRelease.isNotBlank()) { "无法读取当前完整内核版本" }
+        require(runtime.kernelRelease.isNotBlank()) { "Cannot read the current full kernel version" }
         val builtin = builtinFor(runtime.kernelRelease)?.let { candidate ->
             runCatching { checked(candidate, runtime) }
-                .onFailure { onLog("[UHIDRoot] 忽略无效内置配置：${it.message}\n") }
+                .onFailure { onLog("[UHIDRoot] Ignoring invalid bundled profile: ${it.message}\n") }
                 .getOrNull()
         }
         // Like GhostKey, a valid exact built-in profile wins over user inputs.
         val local = if (builtin == null) localBoot?.let { selected ->
-            check(selected.runtime == runtime) { "已解析的本地 boot 与当前设备状态不匹配，请重新解析" }
+            check(selected.runtime == runtime) { "The parsed local boot does not match the current device state; please parse it again" }
             readCache(runtime, onLog, selected)
         } else null
         val cached = if (builtin == null && local == null && otaUrl.isBlank()) readCache(runtime, onLog) else null
@@ -60,10 +60,10 @@ class UhidRootPreparation(context: Context) {
             UhidRootSourcePolicy.Source.BUILTIN -> builtin!!
             UhidRootSourcePolicy.Source.LOCAL_BOOT -> local!!
             UhidRootSourcePolicy.Source.CACHE -> cached!!
-            UhidRootSourcePolicy.Source.MANUAL_OTA -> fromOta(otaUrl.trim(), "手动 OTA", runtime, cache.begin(runtime), onLog)
+            UhidRootSourcePolicy.Source.MANUAL_OTA -> fromOta(otaUrl.trim(), "Manual OTA", runtime, cache.begin(runtime), onLog)
             null -> {
-                onLog("[UHIDRoot] 无精确配置、本地 boot、手动 OTA 或缓存可用。\n")
-                throw IOException("无可用 UHIDRoot 配置来源")
+                onLog("[UHIDRoot] No exact profile, local boot, manual OTA, or cache available.\n")
+                throw IOException("No UHIDRoot profile source available")
             }
         }
     }
@@ -75,17 +75,17 @@ class UhidRootPreparation(context: Context) {
         attempt: UhidRootPreparedCache.Attempt,
         onLog: (String) -> Unit,
     ): PreparedProfile {
-        val uri = runCatching { URI(url) }.getOrElse { throw IOException("OTA 链接格式无效", it) }
-        require(uri.scheme in setOf("http", "https") && !uri.host.isNullOrBlank()) { "OTA 链接必须是 HTTP/HTTPS 地址" }
+        val uri = runCatching { URI(url) }.getOrElse { throw IOException("Invalid OTA link format", it) }
+        require(uri.scheme in setOf("http", "https") && !uri.host.isNullOrBlank()) { "OTA link must be an HTTP/HTTPS URL" }
         val work = File.createTempFile("uhidroot-ota-", ".work", appContext.cacheDir)
-        check(work.delete() && work.mkdir()) { "无法创建 OTA 临时目录" }
+        check(work.delete() && work.mkdir()) { "Failed to create OTA temporary directory" }
         try {
             val coroutine = currentCoroutineContext()
             val progress: (String) -> Unit = { line ->
                 coroutine.ensureActive()
                 onLog("[UHIDRoot] $line\n")
             }
-            onLog("[UHIDRoot] 从 $source 提取 boot（${uri.host}）…\n")
+            onLog("[UHIDRoot] Extracting boot from $source (${uri.host})...\n")
             val boot = OtaPayloadExtractor.extractPartitions(url, work, progress).bootFile
             coroutine.ensureActive()
             val outcome = calibrator.run(boot, calibrationTemplateFor(runtime.kernelRelease), progress) { release ->
@@ -110,19 +110,19 @@ class UhidRootPreparation(context: Context) {
         onLog: (String) -> Unit,
     ): PreparedProfile {
         check(outcome.ok && !outcome.json.isNullOrBlank()) {
-            outcome.problems.joinToString("；").ifBlank { "boot 无法生成完整配置" }
+            outcome.problems.joinToString(";").ifBlank { "boot cannot produce a complete profile" }
         }
         val prepared = checked(PreparedProfile(outcome.json!!, source, outcome.release), runtime)
-        onLog("[UHIDRoot] 镜像静态检查完成，正在保存；不代表真机成功。\n")
+        onLog("[UHIDRoot] Static image check complete, saving; this does not mean success on a real device.\n")
         cache.publish(attempt, prepared.json, outcome.meta)
         return prepared
     }
 
     private fun checked(profile: PreparedProfile, runtime: UhidRootRuntime): PreparedProfile {
         val validation = UhidRootConfigValidator.validateProfile(profile.json, runtime)
-        check(validation.ready) { validation.errors.joinToString("；") }
+        check(validation.ready) { validation.errors.joinToString(";") }
         val layoutErrors = WacomCalib.validate(profile.json, udpSpray = profile.upstreamTool)
-        check(layoutErrors.isEmpty()) { layoutErrors.joinToString("；") }
+        check(layoutErrors.isEmpty()) { layoutErrors.joinToString(";") }
         return profile
     }
 
@@ -132,10 +132,10 @@ class UhidRootPreparation(context: Context) {
         selected: UhidRootPreparedCache.Attempt? = null,
     ): PreparedProfile? = try {
         cache.read(runtime, selected)?.let { json ->
-            checked(PreparedProfile(json, if (selected == null) "已解析缓存" else "本地 boot", runtime.kernelRelease), runtime)
+            checked(PreparedProfile(json, if (selected == null) "Parsed cache" else "Local boot", runtime.kernelRelease), runtime)
         }
     } catch (error: Exception) {
-        onLog("[UHIDRoot] 忽略无效配置缓存：${error.message}\n")
+        onLog("[UHIDRoot] Ignoring invalid profile cache: ${error.message}\n")
         null
     }
 
@@ -145,7 +145,7 @@ class UhidRootPreparation(context: Context) {
             val identity = runCatching { JSONObject(text).optString("release") }.getOrNull()
             if (identity == release) {
                 val upstream = assetPath.startsWith("uhidroot_profiles/aapplle/")
-                return PreparedProfile(text, "内置精确配置", release, upstreamTool = upstream)
+                return PreparedProfile(text, "Bundled exact profile", release, upstreamTool = upstream)
             }
         }
         return null

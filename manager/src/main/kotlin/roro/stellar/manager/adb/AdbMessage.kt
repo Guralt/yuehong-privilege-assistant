@@ -41,7 +41,7 @@ class AdbMessage(
             (skipChecksum || data_length == 0 || crc32(data) == data_crc32)
 
     fun validateOrThrow(skipChecksum: Boolean = false) {
-        if (!validate(skipChecksum)) throw IllegalArgumentException("错误的消息 ${toStringShort()}")
+        if (!validate(skipChecksum)) throw IllegalArgumentException("Invalid message ${toStringShort()}")
     }
 
     fun toByteArray(skipChecksum: Boolean = false): ByteArray {

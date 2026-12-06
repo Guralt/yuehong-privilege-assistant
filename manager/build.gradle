@@ -27,7 +27,7 @@ android {
         }
 
         // 保留默认英文及产品使用的中文资源，移除依赖库中未使用的几十套翻译。
-        resourceConfigurations += ['en', 'zh-rCN', 'zh-rHK', 'zh-rTW']
+        resourceConfigurations += ['en']
 
         externalNativeBuild {
             cmake {

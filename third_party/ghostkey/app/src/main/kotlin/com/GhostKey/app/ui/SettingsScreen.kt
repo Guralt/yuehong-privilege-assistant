@@ -72,9 +72,9 @@ fun SettingsScreen(
                     it.write(pendingExport.toByteArray(Charsets.UTF_8))
                 }
             }.onSuccess {
-                Toast.makeText(context, "已导出 ${queryDisplayName(context, uri)}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Exported ${queryDisplayName(context, uri)}", Toast.LENGTH_SHORT).show()
             }.onFailure {
-                Toast.makeText(context, "导出失败：${it.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Export failed: ${it.message}", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -95,12 +95,12 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onBack) {
-                Text("返回", color = CvePalette.Accent, style = MaterialTheme.typography.labelLarge)
+                Text("Back", color = CvePalette.Accent, style = MaterialTheme.typography.labelLarge)
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text("设置", style = MaterialTheme.typography.titleLarge, color = CvePalette.TextPrimary)
+                Text("Settings", style = MaterialTheme.typography.titleLarge, color = CvePalette.TextPrimary)
                 Text(
-                    "内核 Profile · 导入 / 导出 / 管理器",
+                    "Kernel Profile · Import / Export / Manager",
                     style = MaterialTheme.typography.labelSmall,
                     color = CvePalette.TextMuted,
                 )
@@ -115,61 +115,61 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            SettingsCard(title = "目标内核 Profile") {
+            SettingsCard(title = "Target kernel profile") {
                 Text(
-                    "当前：" + (selected ?: "自动适配（当前设备）"),
+                    "Current: " + (selected ?: "Auto-adapt (current device)"),
                     color = CvePalette.TextPrimary,
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    "设备内核：${uiState.kernelRelease}",
+                    "Device kernel: ${uiState.kernelRelease}",
                     color = CvePalette.TextSecondary,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
-                    "命中：${uiState.matchedProfile}",
+                    "Matched: ${uiState.matchedProfile}",
                     color = CvePalette.TextSecondary,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { showProfilePicker = true }) {
-                        Text("选择内核")
+                        Text("Select kernel")
                     }
                     OutlinedButton(onClick = {
                         pendingExport = viewModel.buildExportText()
                         createDoc.launch(viewModel.exportFileName())
                     }) {
-                        Text("导出当前 Profile")
+                        Text("Export current profile")
                     }
                 }
                 Text(
-                    "导出的文件名自动带版本号（如 …-v${appVersion(context)}.conf）",
+                    "The exported filename automatically includes the version (e.g. …-v${appVersion(context)}.conf)",
                     color = CvePalette.TextMuted,
                     style = MaterialTheme.typography.labelSmall,
                 )
             }
 
-            SettingsCard(title = "导入内核文件") {
+            SettingsCard(title = "Import kernel file") {
                 Text(
-                    "支持 boot.img（自动提取 BTF 结构偏移 + kallsyms 符号地址）与 JSON / HOCON profile。" +
-                        "GKI 6.6 内核可直接补齐全部字段；个别符号缺失时会列出待补项。",
+                    "Supports boot.img (auto-extracts BTF struct offsets + kallsyms symbol addresses) and JSON / HOCON profiles." +
+                        "GKI 6.6 kernels can fill in all fields directly; any missing symbols will be listed as items to complete.",
                     color = CvePalette.TextMuted,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Button(onClick = { imgPicker.launch(arrayOf("*/*")) }) {
-                    Text("导入 IMG（boot.img）")
+                    Text("Import IMG (boot.img)")
                 }
                 OutlinedButton(onClick = {
                     textPicker.launch(
                         arrayOf("application/json", "text/plain", "application/octet-stream", "*/*"),
                     )
                 }) {
-                    Text("导入 JSON / HOCON")
+                    Text("Import JSON / HOCON")
                 }
                 if (uiState.importMessage.isNotBlank()) {
                     val color = when {
-                        uiState.importMessage.contains("失败") -> CvePalette.Danger
-                        uiState.importMessage.contains("缺少") -> CvePalette.Warning
+                        uiState.importMessage.contains("失败") || uiState.importMessage.contains("failed", ignoreCase = true) -> CvePalette.Danger
+                        uiState.importMessage.contains("缺少") || uiState.importMessage.contains("missing", ignoreCase = true) -> CvePalette.Warning
                         else -> CvePalette.Success
                     }
                     Text(
@@ -180,9 +180,9 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsCard(title = "已导入 Profile（${stored.size}）") {
+            SettingsCard(title = "Imported profiles (${stored.size})") {
                 if (stored.isEmpty()) {
-                    Text("暂无", color = CvePalette.TextMuted, style = MaterialTheme.typography.bodySmall)
+                    Text("None yet", color = CvePalette.TextMuted, style = MaterialTheme.typography.bodySmall)
                 } else {
                     stored.forEach { sp ->
                         Row(
@@ -198,7 +198,7 @@ fun SettingsScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    if (sp.complete) "字段完整" else "缺少：${sp.missing.joinToString()}",
+                                    if (sp.complete) "Fields complete" else "Missing: ${sp.missing.joinToString()}",
                                     color = if (sp.complete) CvePalette.Success else CvePalette.Warning,
                                     style = MaterialTheme.typography.labelSmall,
                                     maxLines = 2,
@@ -206,7 +206,7 @@ fun SettingsScreen(
                                 )
                             }
                             TextButton(onClick = { viewModel.deleteStoredProfile(sp.fileName) }) {
-                                Text("删除", color = CvePalette.Danger, style = MaterialTheme.typography.labelLarge)
+                                Text("Delete", color = CvePalette.Danger, style = MaterialTheme.typography.labelLarge)
                             }
                         }
                         HorizontalDivider(color = CvePalette.Outline, thickness = 1.dp)
@@ -214,35 +214,35 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsCard(title = "Root 管理器（自动适配）") {
+            SettingsCard(title = "Root manager (auto-adapt)") {
                 Text(
-                    "检测到：${uiState.detectedManager.ifBlank { "未检测到" }}",
+                    "Detected: ${uiState.detectedManager.ifBlank { "Not detected" }}",
                     color = CvePalette.TextPrimary,
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    "KSU 来源：${uiState.ksuSourceLabel.ifBlank { "内置 ksud" }}",
+                    "KSU source: ${uiState.ksuSourceLabel.ifBlank { "Built-in ksud" }}",
                     color = CvePalette.TextSecondary,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 OutlinedButton(onClick = { viewModel.detectKsuSource() }) {
-                    Text("重新检测")
+                    Text("Re-detect")
                 }
                 Text(
-                    "提权时优先从上面检测到的管理器提取 ksud（认 libksud.so 文件，任何 fork 均可命中），" +
-                        "未检测到才回落 APK 内置 ksud。管理器升级即获得新内核 KMI 支持，无需更新本应用。",
+                    "During escalation, ksud is taken from the manager detected above first (matched by the libksud.so file, any fork matches); " +
+                        "only if none is detected does it fall back to the ksud bundled in the APK. Upgrading the manager brings support for new kernel KMIs without updating this app.",
                     color = CvePalette.TextMuted,
                     style = MaterialTheme.typography.labelSmall,
                 )
             }
 
-            SettingsCard(title = "日志") {
+            SettingsCard(title = "Logs") {
                 val runCount = remember { viewModel.listRunLogs().size }
                 OutlinedButton(onClick = onOpenLogs) {
-                    Text("查看运行记录（$runCount 次）")
+                    Text("View run history ($runCount runs)")
                 }
                 Text(
-                    "每次 ROOT 单独保存一份记录，点进去看当次的完整日志",
+                    "Each ROOT run is saved as a separate record; tap one to see that run's full log",
                     color = CvePalette.TextMuted,
                     style = MaterialTheme.typography.labelSmall,
                 )
@@ -290,17 +290,17 @@ private fun ProfilePickerDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("取消", color = CvePalette.TextMuted)
+                Text("Cancel", color = CvePalette.TextMuted)
             }
         },
         title = {
-            Text("选择目标内核 Profile", color = CvePalette.TextPrimary)
+            Text("Select target kernel profile", color = CvePalette.TextPrimary)
         },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 options.forEach { opt ->
                     val isSelected = opt == selected
-                    val label = opt ?: "自动适配（当前设备）"
+                    val label = opt ?: "Auto-adapt (current device)"
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

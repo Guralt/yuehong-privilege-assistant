@@ -7,7 +7,7 @@ enum class UhidRootStrategy(
     val requiresProfile: Boolean,
     val defaultKmi: String? = null,
 ) {
-    REALCRED("realcred", "通用 real_cred", requiresProfile = true),
+    REALCRED("realcred", "Generic real_cred", requiresProfile = true),
     YUNNIJIAN_61821(
         "yunnijian-61821", "Yunnijian 6.18.21", requiresProfile = false,
         defaultKmi = "android17-6.18",

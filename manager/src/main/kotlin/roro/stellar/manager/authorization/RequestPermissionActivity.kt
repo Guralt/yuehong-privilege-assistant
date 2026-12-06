@@ -107,10 +107,10 @@ class RequestPermissionActivity : ComponentActivity() {
 
         return try {
             val received = countDownLatch.await(5, TimeUnit.SECONDS)
-            if (!received) LOGGER.e("在 5 秒内未收到 Binder")
+            if (!received) LOGGER.e("No Binder received within 5 seconds")
             received
         } catch (e: InterruptedException) {
-            LOGGER.e("等待 Binder 时被中断", e)
+            LOGGER.e("Interrupted while waiting for Binder", e)
             false
         }
     }

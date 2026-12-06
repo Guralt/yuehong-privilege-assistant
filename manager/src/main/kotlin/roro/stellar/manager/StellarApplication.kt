@@ -66,7 +66,7 @@ class StellarApplication : Application() {
                         ) {
                             return@forEach
                         }
-                        LOGGER.d("执行跟随服务命令: title=${cmd.title}, command=${cmd.command}")
+                        LOGGER.d("Executing follow-service command: title=${cmd.title}, command=${cmd.command}")
                         val process = Stellar.newProcess(arrayOf("sh", "-c", cmd.command), null, null)
                         val stdout = async(Dispatchers.IO) {
                             process.inputStream.bufferedReader().readText()
@@ -78,25 +78,25 @@ class StellarApplication : Application() {
                         val stdoutText = stdout.await()
                         val stderrText = stderr.await()
                         if (exitCode != 0) {
-                            LOGGER.w("命令执行失败: title=${cmd.title}, 退出码=$exitCode, stdout=$stdoutText, stderr=$stderrText")
+                            LOGGER.w("Command execution failed: title=${cmd.title}, exit code=$exitCode, stdout=$stdoutText, stderr=$stderrText")
                             if (cmd.mode == "FOLLOW_SERVICE_ONCE") {
                                 AppDatabase.get(context).commandDao().recordExecution(cmd.id, success = 0, failure = 1)
                             }
                         } else {
-                            LOGGER.d("命令执行完成: ${cmd.title}, 退出码=$exitCode")
+                            LOGGER.d("Command execution completed: ${cmd.title}, exit code=$exitCode")
                             if (cmd.mode == "FOLLOW_SERVICE_ONCE") {
                                 AppDatabase.get(context).commandDao().recordExecution(cmd.id, success = 1, failure = 0)
                             }
                         }
                     } catch (e: Exception) {
-                        LOGGER.e("命令执行失败: ${cmd.title}", e)
+                        LOGGER.e("Command execution failed: ${cmd.title}", e)
                         if (cmd.mode == "FOLLOW_SERVICE_ONCE") {
                             AppDatabase.get(context).commandDao().recordExecution(cmd.id, success = 0, failure = 1)
                         }
                     }
                 }
             } catch (e: Exception) {
-                LOGGER.e("读取跟随服务命令失败", e)
+                LOGGER.e("Failed to read follow-service commands", e)
             }
         }
     }

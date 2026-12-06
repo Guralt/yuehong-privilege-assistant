@@ -259,7 +259,7 @@ fun AssistantGhostlockWorkbenchControls(
         val canRun = profileCanRun
         val runBlockedMessage = when {
             state.kernelSupported && state.profileInvalidPaths.isNotEmpty() ->
-                "配置参数无效：${state.profileInvalidPaths.joinToString("、")}"
+                "Invalid configuration parameters: ${state.profileInvalidPaths.joinToString(", ")}"
             else -> null
         }
 
@@ -270,7 +270,7 @@ fun AssistantGhostlockWorkbenchControls(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     modifier = Modifier.weight(1f),
-                    text = "OTA 链接",
+                    text = "OTA link",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -287,7 +287,7 @@ fun AssistantGhostlockWorkbenchControls(
                 value = otaUrl,
                 onValueChange = { otaUrl = it },
                 enabled = !state.running,
-                placeholder = { Text("粘贴 OTA 下载链接…") },
+                placeholder = { Text("Paste OTA download link…") },
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
                 keyboardOptions = KeyboardOptions(
@@ -575,7 +575,7 @@ private fun AssistantGhostlockSettingsDialog(
                 AssistantSettingSwitch(
                     title = stringResource(R.string.shizuku_label),
                     summary = if (!state.shizukuEnabled && wirelessPrivilegeReady == false) {
-                        "激活无线调试后才能启用 Shizuku；关闭状态下 GhostLock 使用基础路线"
+                        "Enable wireless debugging to turn on Shizuku; while off, GhostLock uses the basic route"
                     } else {
                         stringResource(
                             when {

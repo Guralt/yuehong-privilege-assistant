@@ -107,7 +107,7 @@ class AdbStartWorker(
             ))
 
             if (mode == MODE_START_STELLAR && Stellar.pingBinder()) {
-                Log.i(TAG, "Stellar 已在运行，无需重启")
+                Log.i(TAG, "Stellar already running, no restart needed")
                 BootStartNotifications.dismiss(applicationContext)
                 return Result.success()
             }
@@ -155,21 +155,21 @@ class AdbStartWorker(
 
             val started = AdbStarter.startAdb("127.0.0.1", port)
             if (!started) {
-                Log.w(TAG, "ADB 连接失败")
+                Log.w(TAG, "ADB connection failed")
                 return retryWithNotification(
                     applicationContext.getString(R.string.boot_start_connect_failed)
                 )
             }
 
             if (AdbStarter.waitForBinder()) {
-                Log.i(TAG, "Stellar 服务已通过 ADB 在开机时成功启动")
+                Log.i(TAG, "Stellar service started successfully via ADB at boot")
                 StellarSettings.setLastLaunchMethod(StellarSettings.LaunchMethod.ADB)
                 Settings.Global.putInt(cr, "adb_wifi_enabled", 0)
                 BootStartNotifications.dismiss(applicationContext)
                 return Result.success()
             }
 
-            Log.w(TAG, "等待 Binder 超时")
+            Log.w(TAG, "Timed out waiting for Binder")
             return retryWithNotification(
                 applicationContext.getString(R.string.boot_start_binder_timeout)
             )
@@ -199,7 +199,7 @@ class AdbStartWorker(
             }
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "AdbStartWorker 异常", e)
+            Log.e(TAG, "AdbStartWorker exception", e)
             if (Stellar.pingBinder()) {
                 BootStartNotifications.dismiss(applicationContext)
                 return Result.success()
@@ -244,7 +244,7 @@ class AdbStartWorker(
             timeoutJob?.cancel()
             timeoutJob = launch {
                 delay(30_000L)
-                close(TimeoutException("mDNS 发现超时"))
+                close(TimeoutException("mDNS discovery timed out"))
             }
         }
 
@@ -277,7 +277,7 @@ class AdbStartWorker(
                 when (Settings.Global.getInt(cr, "adb_wifi_enabled", 0)) {
                     0 -> {
                         if (awaitingAuth) {
-                            close(SecurityException("无线调试网络未授权"))
+                            close(SecurityException("Wireless debugging network not authorized"))
                         } else {
                             handleAuth()
                         }

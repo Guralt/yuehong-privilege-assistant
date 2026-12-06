@@ -63,7 +63,7 @@ class UhidRootConfigValidatorTest {
         val prepared = UhidRootConfigValidator.validateProfile(json, runtime)
         assertTrue(prepared.ready)
         assertFalse(prepared.verified)
-        assertTrue(prepared.warnings.any { it.contains("真机") })
+        assertTrue(prepared.warnings.any { it.contains("real device") })
     }
 
     @Test

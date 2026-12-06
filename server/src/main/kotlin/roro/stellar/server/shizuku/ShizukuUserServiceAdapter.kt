@@ -54,7 +54,7 @@ class ShizukuUserServiceAdapter(
             try {
                 conn.connected(binder)
             } catch (e: Exception) {
-                LOGGER.w(e, "通知已存在服务失败")
+                LOGGER.w(e, "Failed to notify existing service")
             }
             return 0
         }
@@ -66,7 +66,7 @@ class ShizukuUserServiceAdapter(
                 try {
                     conn.connected(binder)
                 } catch (e: Exception) {
-                    LOGGER.w(e, "通知已存在服务失败")
+                    LOGGER.w(e, "Failed to notify existing service")
                 }
                 return 0
             }
@@ -93,7 +93,7 @@ class ShizukuUserServiceAdapter(
         )
 
         if (stellarToken == null) {
-            LOGGER.w("Stellar startUserService 返回 null")
+            LOGGER.w("Stellar startUserService returned null")
             return -1
         }
 
@@ -103,7 +103,7 @@ class ShizukuUserServiceAdapter(
         record.callbacks.register(conn)
         tokenToKey[stellarToken] = key
 
-        LOGGER.i("addUserService 成功: key=$key, stellarToken=$stellarToken")
+        LOGGER.i("addUserService succeeded: key=$key, stellarToken=$stellarToken")
         return 0
     }
 
@@ -139,12 +139,12 @@ class ShizukuUserServiceAdapter(
 
     fun onStellarServiceAttached(stellarToken: String, binder: IBinder) {
         val key = tokenToKey[stellarToken] ?: run {
-            LOGGER.d("onStellarServiceAttached: 未找到 token=$stellarToken 对应的记录 (可能是 Stellar 原生服务)")
+            LOGGER.d("onStellarServiceAttached: no record found for token=$stellarToken (may be a native Stellar service)")
             return
         }
 
         val record = records[key] ?: run {
-            LOGGER.w("onStellarServiceAttached: 未找到 key=$key 对应的记录")
+            LOGGER.w("onStellarServiceAttached: no record found for key=$key")
             return
         }
 
@@ -188,7 +188,7 @@ class ShizukuUserServiceAdapter(
                 try {
                     conn.died()
                 } catch (e: Exception) {
-                    LOGGER.w(e, "通知服务启动失败")
+                    LOGGER.w(e, "Failed to notify service start")
                 }
             }
         }

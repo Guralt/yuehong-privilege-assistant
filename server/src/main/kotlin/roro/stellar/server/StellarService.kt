@@ -50,37 +50,37 @@ class StellarService : IStellarService.Stub() {
 
     init {
         try {
-            LOGGER.i("正在启动 Stellar 服务...")
+            LOGGER.i("Starting Stellar service...")
 
-            LOGGER.i("等待系统服务...")
+            LOGGER.i("Waiting for system services...")
             ServerBootstrap.waitSystemService("package")
             ServerBootstrap.waitSystemService(Context.ACTIVITY_SERVICE)
             ServerBootstrap.waitSystemService(Context.USER_SERVICE)
             ServerBootstrap.waitSystemService(Context.APP_OPS_SERVICE)
 
-            LOGGER.i("获取管理器应用信息...")
+            LOGGER.i("Getting manager app info...")
             val ai = ServerBootstrap.managerApplicationInfo
             if (ai == null) {
-                LOGGER.e("无法获取管理器应用信息")
+                LOGGER.e("Failed to get manager app info")
                 exitProcess(ServerConstants.MANAGER_APP_NOT_FOUND)
             }
 
             managerAppId = ai.uid
-            LOGGER.i("管理器应用 UID: $managerAppId")
+            LOGGER.i("Manager app UID: $managerAppId")
 
             Logger.initProvider()
 
-            LOGGER.i("初始化配置管理器...")
+            LOGGER.i("Initializing config manager...")
             configManager = ConfigManager()
             clientManager = ClientManager(configManager)
             userServiceManager = UserServiceManager()
 
-            LOGGER.i("初始化服务核心...")
+            LOGGER.i("Initializing service core...")
             serviceCore = StellarServiceCore(clientManager, configManager, userServiceManager)
             permissionEnforcer = PermissionEnforcer(clientManager, configManager, managerAppId)
             bridge = StellarCommunicationBridge(serviceCore, permissionEnforcer)
 
-            LOGGER.i("初始化 Shizuku 兼容层...")
+            LOGGER.i("Initializing Shizuku compatibility layer...")
             shizukuServiceIntercept = ShizukuServiceIntercept(
                 ShizukuCallbackFactory.create(
                     clientManager, configManager, userServiceManager,
@@ -91,32 +91,32 @@ class StellarService : IStellarService.Stub() {
                 )
             )
 
-            LOGGER.i("启动文件监听...")
+            LOGGER.i("Starting file watcher...")
             ApkChangedObservers.start(ai.sourceDir) {
-                LOGGER.w("检测到管理器应用文件变化，检查应用状态...")
+                LOGGER.w("Manager app files changed, checking app state...")
                 if (ServerBootstrap.managerApplicationInfo == null) {
-                    LOGGER.w("用户 0 中的管理器应用已卸载，正在退出...")
+                    LOGGER.w("Manager app uninstalled for user 0, exiting...")
                     exitProcess(ServerConstants.MANAGER_APP_NOT_FOUND)
                 } else {
-                    LOGGER.i("管理器应用仍然存在，继续运行")
+                    LOGGER.i("Manager app still present, continuing")
                 }
             }
 
-            LOGGER.i("注册包移除监听...")
+            LOGGER.i("Registering package removal listener...")
             PackageMonitor.registerPackageRemovedReceiver(ai)
 
-            LOGGER.i("注册 Binder...")
+            LOGGER.i("Registering Binder...")
             register(this)
 
-            LOGGER.i("发送 Binder 到客户端...")
+            LOGGER.i("Sending Binder to clients...")
             mainHandler.post {
                 try {
                     BinderDistributor.sendBinderToManager(this)
                     val shizukuBinderSent = BinderDistributor.sendShizukuBinderToManager(shizukuServiceIntercept)
                     if (shizukuBinderSent) {
-                        LOGGER.i("已向管理器发送 Shizuku 兼容 Binder")
+                        LOGGER.i("Shizuku-compatible Binder sent to manager")
                     } else {
-                        LOGGER.w("向管理器发送 Shizuku 兼容 Binder 失败")
+                        LOGGER.w("Failed to send Shizuku-compatible Binder to manager")
                     }
                     BinderSender.sendBinderToAuthorizedRunningClients(configManager)
                     ManagerGrantHelper.grantWriteSecureSettings(managerAppId)
@@ -126,16 +126,16 @@ class StellarService : IStellarService.Stub() {
                     FollowStellarStartupExt.schedule(this, configManager)
                     if (configManager.isDaemonEnabled()) {
                         startDaemon()
-                        LOGGER.i("已启动进程守护")
+                        LOGGER.i("Process daemon started")
                     }
                     notifyClientsServiceStarted()
-                    LOGGER.i("Stellar 服务启动完成")
+                    LOGGER.i("Stellar service started")
                 } catch (e: Throwable) {
-                    LOGGER.e(e, "发送 Binder 失败")
+                    LOGGER.e(e, "Failed to send Binder")
                 }
             }
         } catch (e: Throwable) {
-            LOGGER.e(e, "Stellar 服务初始化失败")
+            LOGGER.e(e, "Stellar service initialization failed")
             exitProcess(1)
         }
     }
@@ -201,7 +201,7 @@ class StellarService : IStellarService.Stub() {
             val allowed = data.getBoolean(StellarApiConstants.REQUEST_PERMISSION_REPLY_ALLOWED, false)
             val onetime = data.getBoolean(StellarApiConstants.REQUEST_PERMISSION_REPLY_IS_ONETIME, false)
 
-            LOGGER.i("Shizuku 权限结果: uid=$requestUid, pid=$requestPid, code=$requestCode, allowed=$allowed, onetime=$onetime")
+            LOGGER.i("Shizuku permission result: uid=$requestUid, pid=$requestPid, code=$requestCode, allowed=$allowed, onetime=$onetime")
 
             val record = clientManager.findClient(requestUid, requestPid)
             if (onetime) {
@@ -333,7 +333,7 @@ class StellarService : IStellarService.Stub() {
         val caller = CallerContext.fromBinder()
         permissionEnforcer.enforceManager(caller, "setShizukuCompatEnabled")
         configManager.setShizukuCompatEnabled(enabled)
-        LOGGER.i("Shizuku 兼容层已%s", if (enabled) "启用" else "禁用")
+        LOGGER.i("Shizuku compatibility layer %s", if (enabled) "enabled" else "disabled")
     }
 
     override fun isDaemonEnabled(): Boolean {
@@ -354,7 +354,7 @@ class StellarService : IStellarService.Stub() {
             daemonPid = -1
         }
 
-        LOGGER.i("进程守护已%s", if (enabled) "启用" else "禁用")
+        LOGGER.i("Process daemon %s", if (enabled) "enabled" else "disabled")
     }
 
     override fun getSystemService(name: String?): IBinder? {
@@ -397,13 +397,13 @@ class StellarService : IStellarService.Stub() {
 
         val packages = PackageManagerApis.getPackagesForUidNoThrow(callingUid)
         if (!packages.contains(requestPackageName)) {
-            LOGGER.w("请求包 $requestPackageName 不属于 uid $callingUid")
-            throw SecurityException("请求包 $requestPackageName 不属于 uid $callingUid")
+            LOGGER.w("Requested package $requestPackageName does not belong to uid $callingUid")
+            throw SecurityException("Requested package $requestPackageName does not belong to uid $callingUid")
         }
 
         val existingClient = clientManager.findClient(callingUid, callingPid)
         if (existingClient == null) {
-            LOGGER.i("创建新客户端记录: uid=%d, pid=%d, package=%s", callingUid, callingPid, requestPackageName)
+            LOGGER.i("Creating new client record: uid=%d, pid=%d, package=%s", callingUid, callingPid, requestPackageName)
             synchronized(this) {
                 clientRecord = clientManager.addClient(
                     callingUid,
@@ -414,33 +414,33 @@ class StellarService : IStellarService.Stub() {
                 )
             }
             if (clientRecord == null) {
-                LOGGER.w("添加客户端失败")
+                LOGGER.w("Failed to add client")
                 return
             }
         } else {
-            LOGGER.i("使用已存在的客户端记录: uid=%d, pid=%d, package=%s", callingUid, callingPid, requestPackageName)
+            LOGGER.i("Using existing client record: uid=%d, pid=%d, package=%s", callingUid, callingPid, requestPackageName)
             clientRecord = existingClient
         }
 
         if (isManager) {
             if (configManager.isAccessibilityAutoStartEnabled()) {
-                LOGGER.i("管理器已连接，授予无障碍服务权限...")
+                LOGGER.i("Manager connected, granting accessibility service permission...")
                 ManagerGrantHelper.grantAccessibilityService()
             }
             try {
                 application.asBinder().linkToDeath({
-                    LOGGER.i("管理器进程已死亡")
+                    LOGGER.i("Manager process died")
                     if (configManager.isAccessibilityAutoStartEnabled()) {
-                        LOGGER.i("正在授予无障碍服务权限...")
+                        LOGGER.i("Granting accessibility service permission...")
                         ManagerGrantHelper.grantAccessibilityService()
                     }
                 }, 0)
             } catch (e: Throwable) {
-                LOGGER.w(e, "监控管理器进程死亡失败")
+                LOGGER.w(e, "Failed to monitor manager process death")
             }
         }
 
-        LOGGER.i("attachApplication 完成: %s %d %d", requestPackageName, callingUid, callingPid)
+        LOGGER.i("attachApplication complete: %s %d %d", requestPackageName, callingUid, callingPid)
 
         val reply = Bundle()
         reply.putInt(StellarApiConstants.BIND_APPLICATION_SERVER_UID, serviceCore.serviceInfo.getUid())
@@ -455,7 +455,7 @@ class StellarService : IStellarService.Stub() {
         if (!isManager) {
             val permissionGranted =
                 clientRecord.allowedMap[StellarApiConstants.PERMISSION_STELLAR] ?: false
-            LOGGER.i("权限状态检查: uid=%d, pid=%d, package=%s, granted=%s, allowedMap=%s",
+            LOGGER.i("Permission status check: uid=%d, pid=%d, package=%s, granted=%s, allowedMap=%s",
                 callingUid, callingPid, requestPackageName, permissionGranted,
                 clientRecord.allowedMap.toString()
             )
@@ -543,7 +543,7 @@ class StellarService : IStellarService.Stub() {
             try {
                 record.client?.onServiceStarted()
             } catch (e: Throwable) {
-                LOGGER.w(e, "通知客户端服务启动失败: uid=%d, pid=%d, package=%s", record.uid, record.pid, record.packageName)
+                LOGGER.w(e, "Failed to notify client of service start: uid=%d, pid=%d, package=%s", record.uid, record.pid, record.packageName)
             }
         }
     }
@@ -558,7 +558,7 @@ class StellarService : IStellarService.Stub() {
                 startDaemonMonitor()
             }
         } catch (e: Throwable) {
-            LOGGER.e(e, "启动守护进程失败")
+            LOGGER.e(e, "Failed to start daemon process")
         }
     }
 
@@ -568,12 +568,12 @@ class StellarService : IStellarService.Stub() {
                 try {
                     Thread.sleep(5000)
                     if (daemonPid > 0 && !isProcessAlive(daemonPid)) {
-                        LOGGER.w("检测到守护进程死亡，重新启动")
+                        LOGGER.w("Daemon process death detected, restarting")
                         startDaemon()
                         break
                     }
                 } catch (e: Exception) {
-                    LOGGER.e(e, "守护进程监控错误")
+                    LOGGER.e(e, "Daemon monitor error")
                 }
             }
         }.start()

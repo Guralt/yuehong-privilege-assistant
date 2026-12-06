@@ -35,11 +35,11 @@ object NativeContract {
 
         /** 阶段刚开始时的默认动作说明。 */
         val ENTER_HINT = listOf(
-            "启动 KASLR slide 校准",
-            "启动线性映射基址校准",
-            "下发注入指令",
-            "校验临时 root 通道",
-            "接管 KernelSU",
+            "Start KASLR slide calibration",
+            "Start linear mapping base address calibration",
+            "Issue injection command",
+            "Verify temporary root channel",
+            "Take over KernelSU",
         )
     }
 

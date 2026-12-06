@@ -34,201 +34,201 @@ object FailureDiagnoser {
         Rule("calib_a", Regex("no plausible slide candidate|no k_itimer records found")) {
             Diagnosis(
                 stage = "calib_a",
-                title = "KASLR 偏移解算失败：候选地址里找不到可信的内核基址",
+                title = "Failed to resolve KASLR slide: no trustworthy kernel base address among the candidate addresses",
                 causes = listOf(
-                    "内核刚完成 OTA / 刚重启，运行时布局与 profile 假设不符",
-                    "导入的 profile 与当前内核版本不匹配（boot.img 版本对不上）",
-                    "设备后台负载异常，k_itimer 采样被污染",
-                    "tracefs 采样窗口未抓到任何 k_itimer 记录（SELinux 拦截 / Shizuku 权限不足 / 后台负载过低）",
+                    "Kernel just finished an OTA / just rebooted, so the runtime layout does not match the profile assumptions",
+                    "Imported profile does not match the current kernel version (boot.img version mismatch)",
+                    "Abnormal device background load, k_itimer sampling was polluted",
+                    "tracefs sampling window captured no k_itimer records (blocked by SELinux / insufficient Shizuku permission / background load too low)",
                 ),
                 suggestions = listOf(
-                    "重启设备后重试一次",
-                    "确认 profile 对应当前内核版本（设备信息条上的内核版本）",
-                    "若连续失败，请保存运行日志以便排查",
+                    "Reboot the device and retry once",
+                    "Confirm the profile matches the current kernel version (the kernel version on the device info bar)",
+                    "If it keeps failing, save the run log for troubleshooting",
                 ),
             )
         },
         Rule("calib_a", Regex("no k_itimer records found")) {
             Diagnosis(
                 stage = "calib_a",
-                title = "KASLR 偏移解算失败：多尺寸探针没采到任何 k_itimer 分配记录",
+                title = "Failed to resolve KASLR slide: the multi-size probe captured no k_itimer allocation records",
                 causes = listOf(
-                    "tracefs 的 kmem_cache_alloc 事件没被打开（被 SELinux 拦截，或 Shizuku 授权 / 挂载异常）",
-                    "本机 k_itimer 结构体尺寸不在候选集 {0x108,0x100,0x110,0x118} 内，所有尺寸都没匹配到记录",
-                    "采样窗口内系统负载过低，定时器调用点未被充分触发",
+                    "tracefs kmem_cache_alloc events were not enabled (blocked by SELinux, or Shizuku authorization / mount abnormal)",
+                    "This device's k_itimer struct size is not in the candidate set {0x108,0x100,0x110,0x118}; no size matched any record",
+                    "System load inside the sampling window was too low, so timer call sites were not triggered enough",
                 ),
                 suggestions = listOf(
-                    "确认 Shizuku 已授权且 tracefs 可写（设置 → 开发者选项）",
-                    "重启设备后重试，让采样在单次开机内完成",
-                    "仍失败请保存运行日志（含 [calib_a] 与 arm_kmem_cache_alloc 行）以便排查",
+                    "Confirm Shizuku is authorized and tracefs is writable (Settings → Developer options)",
+                    "Reboot the device and retry, so sampling completes within a single boot",
+                    "If it still fails, save the run log (including the [calib_a] and arm_kmem_cache_alloc lines) for troubleshooting",
                 ),
             )
         },
         Rule("calib_a", Regex("tracefs not writable|cannot attach|trace_pipe_raw|cannot read")) {
             Diagnosis(
                 stage = "calib_a",
-                title = "tracefs 不可用：内核追踪事件挂载/读取失败",
+                title = "tracefs unavailable: kernel tracing events failed to mount/read",
                 causes = listOf(
-                    "SELinux 策略拦截了 tracefs 写入",
-                    "Shizuku 授权异常（未启动或权限被回收）",
-                    "部分 ROM 精简了 tracefs 节点",
+                    "SELinux policy blocked tracefs writes",
+                    "Shizuku authorization abnormal (not started, or permission was revoked)",
+                    "Some ROMs strip the tracefs nodes",
                 ),
                 suggestions = listOf(
-                    "确认 Shizuku 正在运行且已给本应用授权",
-                    "检查开发者选项中 USB 调试（无线调试）是否可用",
-                    "重启 Shizuku 后重试；仍失败请保存日志排查",
+                    "Confirm Shizuku is running and this app has been authorized",
+                    "Check whether USB debugging (wireless debugging) is available in Developer options",
+                    "Restart Shizuku and retry; if it still fails, save the log for troubleshooting",
                 ),
             )
         },
         Rule("calib_b", Regex("no matching k_itimer records|slide may be wrong")) {
             Diagnosis(
                 stage = "calib_b",
-                title = "页偏移解算失败：校准 A 得出的基址与实际不符",
+                title = "Failed to resolve page offset: the base address from calibration A does not match reality",
                 causes = listOf(
-                    "校准 A 的 KASLR slide 不准（上游错误，先解决校准 A）",
-                    "两次校准之间内核内存布局发生变化",
+                    "Calibration A's KASLR slide is inaccurate (upstream error, fix calibration A first)",
+                    "Kernel memory layout changed between the two calibrations",
                 ),
                 suggestions = listOf(
-                    "重启设备让两次校准在同一次开机状态内完成",
-                    "重跑完整流水线（不要单独跳过校准步骤）",
+                    "Reboot the device so both calibrations complete within the same boot state",
+                    "Re-run the full pipeline (do not skip calibration steps individually)",
                 ),
             )
         },
         Rule("calib_b", Regex("insufficient samples|no candidate base hits")) {
             Diagnosis(
                 stage = "calib_b",
-                title = "采样不足：触发样本太少，无法解算页偏移",
+                title = "Insufficient samples: too few trigger samples to resolve the page offset",
                 causes = listOf(
-                    "系统后台负载过低，定时器调用点未被充分触发",
-                    "设备刚冷启动，运行时服务还没起来",
+                    "System background load too low, so timer call sites were not triggered enough",
+                    "Device just cold-booted, runtime services are not up yet",
                 ),
                 suggestions = listOf(
-                    "让设备处于轻度使用状态（如播放音乐）后再重试",
-                    "直接多跑一次，样本量通常第二次更充分",
+                    "Put the device in a lightly used state (e.g. play music) and retry",
+                    "Just run it once more; the sample count is usually fuller on the second run",
                 ),
             )
         },
         Rule(null, Regex("previous round left native process")) {
             Diagnosis(
                 stage = "inject",
-                title = "存在上一轮残留进程：残留进程还钉着已释放的页，继续注入会导致内核崩溃",
+                title = "Leftover process from the previous round: the leftover process is still pinning freed pages, continuing the injection would crash the kernel",
                 causes = listOf(
-                    "上一轮提权未走完清理步骤（中途强退 / 断电）",
+                    "The previous escalation round did not finish its cleanup steps (force-quit midway / power loss)",
                 ),
                 suggestions = listOf(
-                    "必须重启设备后再试（杀掉残留进程不解决问题）",
+                    "You must reboot the device before retrying (killing the leftover process does not fix it)",
                 ),
             )
         },
         Rule("inject", Regex("rootd not ready in time")) {
             Diagnosis(
                 stage = "inject",
-                title = "漏洞已触发但 root 通道未建立：rootd 超时未就绪",
+                title = "Exploit triggered but root channel not established: rootd timed out before becoming ready",
                 causes = listOf(
-                    "设备内核对该漏洞打了部分回移植补丁，UAF 窗口不稳定",
-                    "系统负载导致竞态时序偏差",
+                    "The device kernel has a partially backported patch for this vulnerability, so the UAF window is unstable",
+                    "System load caused race timing drift",
                 ),
                 suggestions = listOf(
-                    "重启设备后再试 1~2 次",
-                    "若每次都在同一位置超时，内核可能已修复，请记录机型与内核版本以便反馈",
+                    "Reboot the device and retry 1–2 times",
+                    "If it times out at the same spot every time, the kernel may already be patched; note the model and kernel version for feedback",
                 ),
             )
         },
         Rule("inject", Regex("kernel offset table not loaded|profile")) {
             Diagnosis(
                 stage = "inject",
-                title = "内核偏移表未加载：注入缺少 profile 数据",
+                title = "Kernel offset table not loaded: injection is missing profile data",
                 causes = listOf(
-                    "未导入 / 导入了损坏的 profile 文件",
-                    "profile 与当前内核不匹配被引擎拒绝",
+                    "No profile imported, or a damaged profile file was imported",
+                    "Profile does not match the current kernel and was rejected by the engine",
                 ),
                 suggestions = listOf(
-                    "重新导入对应内核版本的 profile（boot.img 提取）",
+                    "Re-import a profile for the matching kernel version (extracted from boot.img)",
                 ),
             )
         },
         Rule("task", Regex("leak failed")) {
             Diagnosis(
                 stage = "inject",
-                title = "task_struct 地址泄漏失败：扫描窗口内没有匹配到 task_struct 的 slab 分配记录",
+                title = "Failed to leak task_struct address: no slab allocation record matching task_struct was found in the scan window",
                 causes = listOf(
-                    "task_struct 缓存尺寸与 BTF 的 sizeof(task_struct) 不一致：缓存由 kmem_cache_create_usercopy(\"task_struct\", arch_task_struct_size, 0x40, ...) 创建，" +
-                        "arch_task_struct_size 是运行时变量，厂商可用 android_arch_task_struct_size= 在其上追加（最多 0x400）",
-                    "kmem_cache_alloc 事件未被打开（tracefs 不可写 / SELinux 拒绝）",
-                    "fork 落在未被读取的 CPU 上（按实际核数扫描，理论上不会）",
+                    "task_struct cache size does not match BTF sizeof(task_struct): the cache is created by kmem_cache_create_usercopy(\"task_struct\", arch_task_struct_size, 0x40, ...), " +
+                        "arch_task_struct_size is a runtime variable; vendors can append to it with android_arch_task_struct_size= (up to 0x400)",
+                    "kmem_cache_alloc events were not enabled (tracefs not writable / rejected by SELinux)",
+                    "fork landed on a CPU that was not scanned (scanned by actual core count, so this should not happen in theory)",
                 ),
                 suggestions = listOf(
-                    "更新到本修复之后的版本重试（尺寸匹配已改为 [sizeof, sizeof+0x400] 窗口，兼容厂商扩展）",
-                    "日志里 [task] raw=0 说明是事件没开；raw>0 但 hits=0 则是尺寸窗口不对，请把 [task] sizes= 那行保存下来以便排查",
+                    "Update to a build after this fix and retry (size matching now uses a [sizeof, sizeof+0x400] window, compatible with vendor extensions)",
+                    "In the log, [task] raw=0 means the events were not enabled; raw>0 but hits=0 means the size window is wrong — save the [task] sizes= line for troubleshooting",
                 ),
             )
         },
         Rule("verify", Regex("verify failed")) {
             Diagnosis(
                 stage = "verify",
-                title = "临时 root 验证失败：提权通道建立后 su 校验未通过",
+                title = "Temporary root verification failed: after the privilege channel was established, the su check did not pass",
                 causes = listOf(
-                    "注入阶段的凭据改写不完整（上游竞态部分成功）",
-                    "验证子进程被 SELinux 或系统策略拦截",
+                    "Incomplete credential rewrite during the injection phase (upstream race partially succeeded)",
+                    "The verification child process was blocked by SELinux or system policy",
                 ),
                 suggestions = listOf(
-                    "重启设备后重试完整流水线",
-                    "检查 SELinux 状态（设置 → 开发者选项），不强制改 Permissive",
+                    "Reboot the device and retry the full pipeline",
+                    "Check the SELinux status (Settings → Developer options); do not force it to Permissive",
                 ),
             )
         },
         Rule("ksu", Regex("already live")) {
             Diagnosis(
                 stage = "ksu",
-                title = "KernelSU 模块已驻留：旧模块仍在内存，late-load 被跳过",
+                title = "KernelSU module already resident: the old module is still in memory, late-load was skipped",
                 causes = listOf(
-                    "上一次提权注入的 kernelsu 模块还活着",
+                    "The kernelsu module injected by the last escalation is still alive",
                 ),
                 suggestions = listOf(
-                    "重启设备后再跑一次，管理器才能看到新接管",
-                    "若只是想用 root，无需重跑——当前已是临时 root 状态",
+                    "Reboot the device and run again so the manager can see the new takeover",
+                    "If you only want root, no need to re-run — you are already in a temporary root state",
                 ),
             )
         },
         Rule("ksu", Regex("no kernelsu|/proc/modules")) {
             Diagnosis(
                 stage = "ksu",
-                title = "KSU late-load 失败：模块没有出现在 /proc/modules",
+                title = "KSU late-load failed: the module does not appear in /proc/modules",
                 causes = listOf(
-                    "设备上的 KernelSU 管理器 / ksud 版本过旧，KMI 不匹配",
-                    "模块加载路径被内核限制",
+                    "The KernelSU manager / ksud version on the device is too old, KMI mismatch",
+                    "Module load path is restricted by the kernel",
                 ),
                 suggestions = listOf(
-                    "更新设备上的 KernelSU 管理器到最新版",
-                    "重试一次；连续失败请保存日志并注明管理器版本",
+                    "Update the KernelSU manager on the device to the latest version",
+                    "Retry once; if it keeps failing, save the log and note the manager version",
                 ),
             )
         },
         Rule("ksu", Regex("ksud not found")) {
             Diagnosis(
                 stage = "ksu",
-                title = "找不到 ksud：设备上未安装 KernelSU 管理器且内置兜底失效",
+                title = "ksud not found: no KernelSU manager is installed on the device and the built-in fallback failed",
                 causes = listOf(
-                    "KernelSU 管理器未安装",
-                    "内置兜底 ksud 与当前架构 / KMI 不兼容",
+                    "KernelSU manager not installed",
+                    "Built-in fallback ksud is incompatible with the current architecture / KMI",
                 ),
                 suggestions = listOf(
-                    "先安装 KernelSU 官方管理器，再重跑流水线",
+                    "Install the official KernelSU manager first, then re-run the pipeline",
                 ),
             )
         },
         Rule(null, Regex("Stellar Shizuku-compatible Binder not connected|Stellar manager authorization required|Stellar privilege service not connected|Shizuku not running|Shizuku.*permission")) {
             Diagnosis(
                 stage = null,
-                title = "Stellar 的 Shizuku 兼容 Binder 未就绪：GhostKey 无法启动执行流水线",
+                title = "Stellar's Shizuku-compatible Binder is not ready: GhostKey cannot start the execution pipeline",
                 causes = listOf(
-                    "无线调试卡片显示的 Stellar Binder 与 GhostKey 所需的 Shizuku 兼容 Binder 是两条独立连接",
-                    "Stellar shell 服务进程过旧，尚未向更新后的应用重新发送兼容 Binder",
-                    "助手自身的 Stellar 应用授权尚未完成",
+                    "The Stellar Binder shown on the wireless debugging card and the Shizuku-compatible Binder GhostKey needs are two separate connections",
+                    "The Stellar shell service process is too old and has not re-sent the compatible Binder to the updated app",
+                    "The assistant's own Stellar app authorization has not been completed",
                 ),
                 suggestions = listOf(
-                    "若无线调试卡片已显示 Stellar 已连接但 GhostKey 仍报此错，重启该服务以刷新兼容 Binder",
-                    "确认提权助手自身已获 Stellar 应用授权；本模式不需要另装 Shizuku",
+                    "If the wireless debugging card already shows Stellar as connected but GhostKey still reports this error, restart that service to refresh the compatible Binder",
+                    "Confirm the privilege assistant itself has Stellar app authorization; this mode does not require installing Shizuku separately",
                 ),
             )
         },
@@ -264,35 +264,35 @@ object FailureDiagnoser {
         if (exitCode == 2) {
             return Diagnosis(
                 stage = null,
-                title = "流水线终止（exit=2）：KASLR 偏移解算失败，且未命中任何已知细分模式",
+                title = "Pipeline terminated (exit=2): failed to resolve the KASLR slide, and no known sub-pattern matched",
                 causes = listOf(
-                    "校准 A 未能从 k_itimer 采样解出可信内核基址（最常见的失败点）",
-                    "当前内核布局与所选 profile 不符（刚 OTA/重启、或 profile 版本对不上，导致 timer_link/cred_link 偏移错误）",
-                    "tracefs 采样被环境异常打断（SELinux 拦截 / Shizuku 授权失效 / 系统负载异常）",
-                    "或本次失败属于尚未被归因器覆盖的新变体（退出码为 2 但日志串未被规则捕获）",
+                    "Calibration A could not derive a trustworthy kernel base address from k_itimer sampling (the most common failure point)",
+                    "Current kernel layout does not match the selected profile (just OTA/rebooted, or the profile version does not match, causing wrong timer_link/cred_link offsets)",
+                    "tracefs sampling was interrupted by an environment abnormality (blocked by SELinux / Shizuku authorization expired / abnormal system load)",
+                    "Or this failure is a new variant not yet covered by the diagnoser (exit code 2 but no rule captured the log lines)",
                 ),
                 suggestions = listOf(
-                    "重启设备后重试一次——KASLR 每次开机都不同，重跑通常可解",
-                    "确认运行的是最新构建（1.1.4），且 profile 由本机 boot.img 提取、release 精确匹配当前内核",
-                    "不要只靠重试：请把「运行日志」页完整内容（尤其含 [calib_a] / [calib_b] 的行）保存下来，便于定位内核适配问题",
+                    "Reboot the device and retry once — the KASLR slide differs on every boot, so re-running usually resolves it",
+                    "Confirm you are running the latest build (1.1.4), and that the profile was extracted from this device's boot.img with release exactly matching the current kernel",
+                    "Do not rely on retrying alone: save the full contents of the \"Run log\" page (especially lines containing [calib_a] / [calib_b]) to help locate the kernel adaptation issue",
                 ),
             )
         }
         return Diagnosis(
             stage = null,
-            title = "流水线终止（exit=$exitCode）：未命中已知失败模式",
-            causes = listOf("时序敏感的竞态窗口未命中，或环境临时异常"),
+            title = "Pipeline terminated (exit=$exitCode): no known failure pattern matched",
+            causes = listOf("A timing-sensitive race window was missed, or a transient environment abnormality occurred"),
             suggestions = listOf(
-                "不要只靠重试：请把「运行日志」页完整内容复制保存，便于定位内核适配问题",
-                "连续失败请重启设备后再试；仍失败请保存运行日志以便排查",
+                "Do not rely on retrying alone: copy and save the full contents of the \"Run log\" page to help locate the kernel adaptation issue",
+                "If it keeps failing, reboot the device and retry; if it still fails, save the run log for troubleshooting",
             ),
         )
     }
 
     /** 渲染为终端高亮块（每行一个字符串，由调用方 appendLog）。 */
     fun format(d: Diagnosis): List<String> = buildList {
-        add("<d> 诊断: ${d.title}")
-        d.causes.forEach { add("<d>   可能原因: $it") }
-        d.suggestions.forEach { add("<d>   建议: $it") }
+        add("<d> Diagnosis: ${d.title}")
+        d.causes.forEach { add("<d>   Likely causes: $it") }
+        d.suggestions.forEach { add("<d>   Suggestions: $it") }
     }
 }

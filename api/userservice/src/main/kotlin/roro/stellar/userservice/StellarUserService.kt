@@ -167,12 +167,12 @@ object StellarUserService {
     ): IUserServiceCallback.Stub {
         return object : IUserServiceCallback.Stub() {
             override fun onServiceConnected(service: IBinder, returnedToken: String?) {
-                Log.i(TAG, "服务已连接, binder=$service")
+                Log.i(TAG, "Service connected, binder=$service")
                 if (returnedToken != record.verificationToken) {
-                    Log.e(TAG, "验证令牌不匹配，拒绝连接")
+                    Log.e(TAG, "Verification token mismatch, connection refused")
                     activeConnections.remove(key)
                     dispatchCallback(handler) {
-                        record.callback.onServiceStartFailed(-2, "验证令牌不匹配")
+                        record.callback.onServiceStartFailed(-2, "Verification token mismatch")
                     }
                     return
                 }
@@ -183,10 +183,10 @@ object StellarUserService {
             }
 
             override fun onServiceDisconnected() {
-                Log.i(TAG, "服务断开连接")
+                Log.i(TAG, "Service disconnected")
                 record.binder = null
                 record.verificationToken = UUID.randomUUID().toString()
-                Log.d(TAG, "已更换验证令牌")
+                Log.d(TAG, "Verification token replaced")
                 activeConnections.remove(key)
                 dispatchCallback(handler) {
                     record.callback.onServiceDisconnected()
@@ -194,7 +194,7 @@ object StellarUserService {
             }
 
             override fun onServiceStartFailed(errorCode: Int, message: String) {
-                Log.e(TAG, "服务启动失败, code=$errorCode, msg=$message")
+                Log.e(TAG, "Service start failed, code=$errorCode, msg=$message")
                 activeConnections.remove(key)
                 dispatchCallback(handler) {
                     record.callback.onServiceStartFailed(errorCode, message)

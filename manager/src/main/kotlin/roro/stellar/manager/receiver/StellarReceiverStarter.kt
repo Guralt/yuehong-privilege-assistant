@@ -25,7 +25,7 @@ object StellarReceiverStarter {
             StellarSettings.LaunchMethod.ROOT -> rootStart() || adbStart(context)
             StellarSettings.LaunchMethod.ADB -> adbStart(context)
             StellarSettings.LaunchMethod.UNKNOWN -> {
-                Log.i(AppConstants.TAG, "缺少上次启动方式，使用兼容回退路径")
+                Log.i(AppConstants.TAG, "Missing last start method, using compatibility fallback path")
                 rootStart() || adbStart(context)
             }
         }
@@ -35,7 +35,7 @@ object StellarReceiverStarter {
         if (!atLeast30 &&
             EnvironmentUtils.getAdbTcpPort() <= 0
         ) {
-            Log.w(AppConstants.TAG, "后台启动不受支持：当前设备不支持无线调试自启")
+            Log.w(AppConstants.TAG, "Background start not supported: current device does not support wireless debugging auto-start")
             return false
         }
 
@@ -60,7 +60,7 @@ object StellarReceiverStarter {
         try {
             return Shell.cmd(Starter.internalCommand).exec().code == 0
         } catch (e: Exception) {
-            Log.e(AppConstants.TAG, "Root 后台启动失败", e)
+            Log.e(AppConstants.TAG, "Root background start failed", e)
             return false
         }
     }

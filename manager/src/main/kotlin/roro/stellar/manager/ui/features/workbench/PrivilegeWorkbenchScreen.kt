@@ -109,7 +109,7 @@ private enum class WorkbenchMode(val title: String) {
     DirtyFragVr("DirtyFrag VR"),
     GhostLock("GhostLock"),
     GhostKey("GhostKey"),
-    VivoWired("vivo / iQOO 有线"),
+    VivoWired("vivo / iQOO Wired"),
     UhidRoot("UHIDRoot"),
 }
 
@@ -236,7 +236,8 @@ fun PrivilegeWorkbenchScreen(
             TerminalLine(
                 text = it.message,
                 error = logToneOf(it.message) == LogTone.ERROR ||
-                    it.message.contains("失败") || it.message.contains("错误"),
+                    it.message.contains("失败") || it.message.contains("错误") ||
+                    it.message.contains("failed", ignoreCase = true) || it.message.contains("error", ignoreCase = true),
             )
         }
         WorkbenchMode.VivoWired -> vivoState.logs.map(::TerminalLine)
@@ -266,20 +267,20 @@ fun PrivilegeWorkbenchScreen(
     )
     val wirelessActivationHint = when {
         selectedMode == WorkbenchMode.Stellar && !wirelessPrivilegeReady ->
-            if (!wirelessDebugEnabled) "需要先激活无线调试才能使用 Stellar 模式"
-            else "无线调试提权服务未就绪，请点击上方无线调试卡片启动"
+            if (!wirelessDebugEnabled) "Wireless debugging must be enabled first to use Stellar mode"
+            else "Wireless debugging escalation service not ready, tap the wireless debugging card above to start it"
         selectedMode == WorkbenchMode.GhostKey && !wirelessPrivilegeReady ->
-            if (!wirelessDebugEnabled) "需要先激活无线调试才能使用 GhostKey 模式"
-            else "无线调试提权服务未就绪，请点击上方无线调试卡片启动"
+            if (!wirelessDebugEnabled) "Wireless debugging must be enabled first to use GhostKey mode"
+            else "Wireless debugging escalation service not ready, tap the wireless debugging card above to start it"
         selectedMode == WorkbenchMode.GhostLock && ghostlockState.shizukuEnabled && !wirelessPrivilegeReady ->
-            if (!wirelessDebugEnabled) "Shizuku 路线需要无线调试；未就绪时不会回退，可在设置中关闭 Shizuku 改用基础路线"
-            else "无线调试提权服务未就绪；Shizuku 路线不会回退，可在设置中关闭 Shizuku 改用基础路线"
+            if (!wirelessDebugEnabled) "The Shizuku route needs wireless debugging; it will not fall back when not ready — disable Shizuku in Settings to use the basic route instead"
+            else "Wireless debugging escalation service not ready; the Shizuku route will not fall back — disable Shizuku in Settings to use the basic route instead"
         selectedMode == WorkbenchMode.GhostLock && ghostlockState.shizukuEnabled &&
             ghostlockState.shizukuStatus != com.ghostlock.app.domain.model.ShizukuStatus.READY ->
-            "Shizuku 执行服务未就绪；点击运行会失败且不会回退，可在设置中关闭 Shizuku 改用基础路线"
+            "Shizuku execution service not ready; tapping Run will fail and will not fall back — disable Shizuku in Settings to use the basic route instead"
         selectedMode == WorkbenchMode.UhidRoot && !wirelessPrivilegeReady ->
-            if (!wirelessDebugEnabled) "UHIDRoot 使用 Stellar 自激活；请先开启无线调试"
-            else "Stellar 服务未就绪；UHIDRoot 不会回退到其他权限通道"
+            if (!wirelessDebugEnabled) "UHIDRoot uses Stellar self-activation; please enable wireless debugging first"
+            else "Stellar service not ready; UHIDRoot will not fall back to another privilege channel"
         else -> null
     }
     Surface(
@@ -426,7 +427,7 @@ fun PrivilegeWorkbenchScreen(
                                 .fillMaxWidth()
                                 .height(desiredTerminalHeight.toDp())
                                 .padding(horizontal = 16.dp),
-                            title = "${selectedMode.title} · 终端",
+                            title = "${selectedMode.title} · Terminal",
                             lines = terminalLines,
                             running = modeRunning,
                         )
@@ -508,7 +509,7 @@ private fun WorkbenchAppHeader() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = "月虹提权助手",
+            text = "Yuehong Privilege Assistant",
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Bold,
@@ -533,7 +534,7 @@ private fun WorkbenchCard(
     ) {
         Column(modifier = Modifier.padding(vertical = 4.dp)) {
             SelectorRow(
-                title = "ROOT 管理器",
+                title = "ROOT Manager",
                 value = manager.label,
                 icon = manager.icon,
                 fallbackSymbol = "#",
@@ -544,7 +545,7 @@ private fun WorkbenchCard(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
             )
             SelectorRow(
-                title = "提权模式",
+                title = "Escalation Mode",
                 value = mode.title,
                 icon = null,
                 fallbackSymbol = "ϟ",
@@ -619,7 +620,7 @@ private fun SelectorRow(
                     modifier = Modifier
                         .size(36.dp)
                         .clickable(role = Role.Button, onClick = infoAction)
-                        .semantics { contentDescription = "提权模式说明" },
+                        .semantics { contentDescription = "Escalation Mode Info" },
                     contentAlignment = Alignment.Center,
                 ) {
                     Surface(
@@ -655,17 +656,17 @@ private fun WirelessStatus(
         stellarStatus == StellarStatus.NeedsPermission || stellarStatus == StellarStatus.Granted
     )
     val label = when {
-        connected -> "已连接"
-        wirelessDebugEnabled && stellarStatus == StellarStatus.Checking -> "检查中"
-        wirelessDebugEnabled -> "未就绪"
-        else -> "未开启"
+        connected -> "Connected"
+        wirelessDebugEnabled && stellarStatus == StellarStatus.Checking -> "Checking"
+        wirelessDebugEnabled -> "Not ready"
+        else -> "Not enabled"
     }
     val detail = when {
-        wirelessDebugEnabled && stellarStatus == StellarStatus.NeedsPermission -> "提权服务已连接，请完成 Stellar 应用授权"
-        connected -> "无线调试已开启，提权服务已连接"
-        wirelessDebugEnabled && stellarStatus == StellarStatus.Checking -> "无线调试已开启，正在检查提权服务"
-        wirelessDebugEnabled -> "无线调试已开启，但提权服务未就绪"
-        else -> "开启无线调试后，才能使用依赖 ADB 的提权功能"
+        wirelessDebugEnabled && stellarStatus == StellarStatus.NeedsPermission -> "Escalation service connected, please complete Stellar app authorization"
+        connected -> "Wireless debugging enabled, escalation service connected"
+        wirelessDebugEnabled && stellarStatus == StellarStatus.Checking -> "Wireless debugging enabled, checking escalation service"
+        wirelessDebugEnabled -> "Wireless debugging enabled, but escalation service not ready"
+        else -> "Enable wireless debugging to use ADB-dependent escalation features"
     }
     val statusColor = when {
         connected -> MaterialTheme.colorScheme.primary
@@ -708,7 +709,7 @@ private fun WirelessStatus(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = "无线调试",
+                    text = "Wireless Debugging",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -772,13 +773,13 @@ private fun TerminalPanel(
                 val exportError = withContext(Dispatchers.IO) {
                     runCatching {
                         val output = context.contentResolver.openOutputStream(uri)
-                            ?: error("无法创建导出文件")
+                            ?: error("Cannot create export file")
                         output.bufferedWriter(Charsets.UTF_8).use { it.write(exportText) }
                     }.exceptionOrNull()
                 }
                 Toast.makeText(
                     context,
-                    if (exportError == null) "终端日志已导出" else "导出失败：${exportError.message ?: "写入文件失败"}",
+                    if (exportError == null) "Terminal log exported" else "Export failed: ${exportError.message ?: "Failed to write file"}",
                     Toast.LENGTH_LONG,
                 ).show()
             }
@@ -808,7 +809,7 @@ private fun TerminalPanel(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = if (running) "运行中" else "就绪",
+                    text = if (running) "Running" else "Ready",
                     style = MaterialTheme.typography.labelSmall,
                     color = Color(0xFF9B9DA8),
                 )
@@ -817,7 +818,7 @@ private fun TerminalPanel(
                     onClick = { exportLauncher.launch("yuehong-terminal-log.txt") },
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                 ) {
-                    Text("导出", color = Color(0xFFB8C5FF))
+                    Text("Export", color = Color(0xFFB8C5FF))
                 }
             }
             HorizontalDivider(modifier = Modifier.padding(top = 9.dp), color = Color(0xFF373943))
@@ -826,7 +827,7 @@ private fun TerminalPanel(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    Text("等待操作输出…", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8E919C))
+                    Text("Waiting for operation output…", style = MaterialTheme.typography.bodySmall, color = Color(0xFF8E919C))
                 }
             } else {
                 SelectionContainer(
@@ -852,7 +853,7 @@ private fun ManagerPickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("选择 ROOT 管理器") },
+        title = { Text("Select ROOT Manager") },
         text = {
             when (managers) {
                 null -> Row(
@@ -864,16 +865,16 @@ private fun ManagerPickerDialog(
                         modifier = Modifier.size(24.dp),
                         strokeWidth = 2.dp,
                     )
-                    Text("正在扫描已安装的兼容管理器…")
+                    Text("Scanning installed compatible managers…")
                 }
                 else -> Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
-                        text = "当前：$selectedPackage",
+                        text = "Current: $selectedPackage",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (managers.isEmpty()) {
-                        Text("未找到带有可识别 ksud 的管理器")
+                        Text("No manager with a recognizable ksud found")
                     } else {
                         LazyColumn(
                             modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp),
@@ -898,7 +899,7 @@ private fun ManagerPickerDialog(
                         it.packageName == KernelSuManagerSelection.DEFAULT_PACKAGE
                     })
                 },
-            ) { Text("使用默认") }
+            ) { Text("Use Default") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
@@ -939,7 +940,7 @@ private fun ModePickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("选择提权模式") },
+        title = { Text("Select Escalation Mode") },
         text = {
             Column {
                 WorkbenchMode.entries.forEach { mode ->
@@ -984,7 +985,7 @@ private fun ModePickerDialog(
 private fun ModeInfoDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("提权模式说明") },
+        title = { Text("Escalation Mode Info") },
         text = {
             Column(
                 modifier = Modifier
@@ -994,31 +995,31 @@ private fun ModeInfoDialog(onDismiss: () -> Unit) {
             ) {
                 ModeDescription(
                     "Stellar",
-                    "内置多种机型提权载荷，通过 Shell 完成提权，适合各种机型。",
+                    "Built-in escalation payloads for many models, escalating via Shell — suitable for a wide range of models.",
                 )
                 ModeDescription(
                     "DirtyFrag VR",
-                    "通过 CVE-2026-43284 漏洞完成提权，支持去除 VR 探针（推荐 vivo/iQOO 单设备使用），推荐 5 系、6 系内核。",
+                    "Escalates via the CVE-2026-43284 vulnerability, supports removing VR probes (recommended for single vivo/iQOO device use), recommended for 5.x and 6.x kernels.",
                 )
                 ModeDescription(
                     "GhostLock",
-                    "通过 CVE-2026-43499 漏洞完成提权，适配绝大部分 6 系内核设备。",
+                    "Escalates via the CVE-2026-43499 vulnerability, fits most 6.x kernel devices.",
                 )
                 ModeDescription(
                     "GhostKey",
-                    "通过 CVE-2026-98260 漏洞与 Shell 完成提权，推荐高版本系统使用。",
+                    "Escalates via the CVE-2026-98260 vulnerability and Shell, recommended for newer system versions.",
                 )
                 ModeDescription(
-                    "vivo / iQOO 有线",
-                    "通过对应机型的提权载荷，并通过双设备有线连接完成提权。",
+                    "vivo / iQOO Wired",
+                    "Escalates with the payload for the matching model over a wired connection between two devices.",
                 )
                 ModeDescription(
                     "UHIDRoot",
-                    "通过 CVE-2026-99491 漏洞与 Shell 完成提权，推荐高版本系统使用。",
+                    "Escalates via the CVE-2026-99491 vulnerability and Shell, recommended for newer system versions.",
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
     )
 }
 

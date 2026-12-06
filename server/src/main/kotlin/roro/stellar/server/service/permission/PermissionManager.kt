@@ -64,7 +64,7 @@ class PermissionManager(
         try {
             PermissionManagerApis.grantRuntimePermission(packageName, permissionName, userId)
         } catch (e: Exception) {
-            throw RuntimeException("授予权限失败: ${e.message}", e)
+            throw RuntimeException("Failed to grant permission: ${e.message}", e)
         }
     }
 
@@ -72,7 +72,7 @@ class PermissionManager(
         try {
             PermissionManagerApis.revokeRuntimePermission(packageName, permissionName, userId)
         } catch (e: Exception) {
-            throw RuntimeException("撤销权限失败: ${e.message}", e)
+            throw RuntimeException("Failed to revoke permission: ${e.message}", e)
         }
     }
 }

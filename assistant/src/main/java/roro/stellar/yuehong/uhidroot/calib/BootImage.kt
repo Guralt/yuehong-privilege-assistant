@@ -80,14 +80,14 @@ object BootImage {
 
     /** 给 UI 用的一句话解释（认不出返回通用文案）。 */
     fun containerHint(container: String): String = when (container) {
-        "zstd" -> "这个文件整个是 zstd 压缩流（首 4 字节 28 b5 2f fd），不是 boot.img。先在电脑上解开：zstd -d 原文件 -o boot.img，再导入解出来的 boot.img"
-        "gzip" -> "这个文件整个是 gzip 压缩流，不是 boot.img。先在电脑上解开（7-Zip / gzip -d）再导入"
-        "lz4" -> "这个文件整个是 lz4 压缩流，不是 boot.img。先在电脑上 lz4 -d 解开再导入"
-        "xz" -> "这个文件整个是 xz 压缩流，不是 boot.img。先在电脑上 xz -d 解开再导入"
-        "sparse" -> "这是 Android sparse 镜像（散块格式），不是 boot.img。用 simg2img 转 raw 后再挑 boot.img"
-        "zip" -> "这是一个 zip 包，不是 boot.img。先在电脑上解压，从里面挑 boot.img"
-        "chromeos-payload" -> "这是 OTA payload（payload.bin），不是单分区镜像。用 payload-dumper-go 抽出 boot.img"
-        else -> "不是可识别的 boot.img（magic 对不上 v0~v4）"
+        "zstd" -> "This file is entirely a zstd compressed stream (first 4 bytes 28 b5 2f fd), not a boot.img. Decompress it on a computer first: zstd -d <file> -o boot.img, then import the resulting boot.img"
+        "gzip" -> "This file is entirely a gzip compressed stream, not a boot.img. Decompress it on a computer first (7-Zip / gzip -d), then import it"
+        "lz4" -> "This file is entirely an lz4 compressed stream, not a boot.img. Decompress it on a computer first with lz4 -d, then import it"
+        "xz" -> "This file is entirely an xz compressed stream, not a boot.img. Decompress it on a computer first with xz -d, then import it"
+        "sparse" -> "This is an Android sparse image (chunked format), not a boot.img. Convert it to raw with simg2img, then pick the boot.img"
+        "zip" -> "This is a zip archive, not a boot.img. Extract it on a computer first and pick the boot.img from inside"
+        "chromeos-payload" -> "This is an OTA payload (payload.bin), not a single-partition image. Extract the boot.img with payload-dumper-go"
+        else -> "Not a recognizable boot.img (magic does not match v0-v4)"
     }
 
     /**
@@ -113,7 +113,7 @@ object BootImage {
         }
 
         if (!head.startsWith(MAGIC)) {
-            if (head.startsWith(VENDOR_MAGIC)) throw Unsupported("这是 vendor_boot.img，请选 boot.img")
+            if (head.startsWith(VENDOR_MAGIC)) throw Unsupported("This is a vendor_boot.img; please select a boot.img")
             return null
         }
 
@@ -137,7 +137,7 @@ object BootImage {
 
     /** 从输入流里按 Info 切出 kernel Image（只读需要的那一段，boot.img 整体可能有 100 MB）。 */
     fun readKernel(stream: java.io.FileInputStream, info: Info, maxBytes: Int = 256 * 1024 * 1024): ByteArray {
-        require(info.kernelSize in 1..maxBytes) { "内核段大小超出支持范围：${info.kernelSize}" }
+        require(info.kernelSize in 1..maxBytes) { "Kernel segment size out of supported range: ${info.kernelSize}" }
         val size = info.kernelSize
         val out = ByteArray(size)
         stream.channel.position(info.kernelOffset)
@@ -147,7 +147,7 @@ object BootImage {
             if (n <= 0) break
             read += n
         }
-        require(read == size) { "boot 镜像内核段被截断：$read / $size" }
+        require(read == size) { "boot image kernel segment truncated: $read / $size" }
         return out
     }
 

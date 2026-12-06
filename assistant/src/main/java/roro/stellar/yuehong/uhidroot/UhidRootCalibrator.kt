@@ -36,11 +36,11 @@ class UhidRootCalibrator(private val context: Context) {
         val tmp = runCatching {
             File.createTempFile("parse-input-", ".img", context.cacheDir)
         }.getOrElse {
-            return Outcome(false, null, "?", 0, listOf("无法创建临时文件：" + (it.message ?: "")), emptyList())
+            return Outcome(false, null, "?", 0, listOf("Failed to create temporary file: " + (it.message ?: "")), emptyList())
         }
         try {
             val input = runCatching { context.contentResolver.openInputStream(uri) }.getOrNull()
-                ?: return Outcome(false, null, "?", 0, listOf("无法读取所选文件"), emptyList())
+                ?: return Outcome(false, null, "?", 0, listOf("Failed to read the selected file"), emptyList())
             input.use { source -> tmp.outputStream().use { out ->
                 val buffer = ByteArray(1 shl 20)
                 var copied = 0L
@@ -48,9 +48,9 @@ class UhidRootCalibrator(private val context: Context) {
                     val count = source.read(buffer)
                     if (count < 0) break
                     copied += count
-                    require(copied <= 512L * 1024 * 1024) { "boot 镜像超过 512 MiB" }
+                    require(copied <= 512L * 1024 * 1024) { "boot image exceeds 512 MiB" }
                     out.write(buffer, 0, count)
-                    if (copied % (16L * 1024 * 1024) < count) onLog("<i> 已读取 ${copied / 1048576} MiB")
+                    if (copied % (16L * 1024 * 1024) < count) onLog("<i> Read ${copied / 1048576} MiB")
                 }
             } }
             return run(tmp, templateJson, onLog, templateFor)
@@ -117,41 +117,41 @@ class UhidRootCalibrator(private val context: Context) {
         /** 拿到 release 后选择模板：返回 null 表示沿用 templateJson。 */
         templateFor: ((String) -> String?)? = null,
     ): Outcome {
-        if (!file.isFile) return Outcome(false, null, "?", 0, listOf("文件不存在：" + file.name), emptyList())
+        if (!file.isFile) return Outcome(false, null, "?", 0, listOf("File does not exist: " + file.name), emptyList())
         var release = "?"
         try {
-            onLog("<i> 镜像：" + (file.length() / 1048576) + " MB")
+            onLog("<i> Image: " + (file.length() / 1048576) + " MB")
             val head = ByteArray(4096)
             val headRead = FileInputStream(file).use { it.read(head) }
-            if (headRead <= 0) return Outcome(false, null, release, 0, listOf("镜像为空"), emptyList())
+            if (headRead <= 0) return Outcome(false, null, release, 0, listOf("Image is empty"), emptyList())
             val info = runCatching { BootImage.parseHeader(head, file.length()) }
                 .getOrElse { error ->
                     val container = BootImage.containerOf(head)
                     val hint = if (container != null) BootImage.containerHint(container)
-                    else error.message ?: "boot 头不合法"
+                    else error.message ?: "Invalid boot header"
                     return Outcome(false, null, release, 0, listOf(hint), emptyList())
                 }
             if (info == null) {
                 val container = BootImage.containerOf(head)
                 val hint = if (container != null) BootImage.containerHint(container)
-                else "不是 Android boot 镜像（没有 ANDROID! 头）"
+                else "Not an Android boot image (missing ANDROID! header)"
                 return Outcome(false, null, release, 0, listOf(hint), emptyList())
             }
             onLog("<i> boot v=" + info.headerVersion + " kernel=" + info.kernelSize + " page=" + info.pageSize)
             if (info.kernelSize <= 0) {
                 return Outcome(
                     false, null, release, 0,
-                    listOf("该镜像不含内核（init_boot 只有 ramdisk），请选择 boot.img"),
+                    listOf("This image contains no kernel (init_boot has only a ramdisk); please select a boot.img"),
                     emptyList(),
                 )
             }
             val seg = FileInputStream(file).use { BootImage.readKernel(it, info) }
             if (seg.isEmpty()) {
-                return Outcome(false, null, release, 0, listOf("读取内核段失败"), emptyList())
+                return Outcome(false, null, release, 0, listOf("Failed to read kernel segment"), emptyList())
             }
             val inflated = BootImage.inflateKernel(seg)
             val kern = inflated.first
-            inflated.second?.let { onLog("<i> 解压：" + it + " → " + (kern.size / 1048576) + " MB") }
+            inflated.second?.let { onLog("<i> Decompressed: " + it + " → " + (kern.size / 1048576) + " MB") }
             release = BootImage.kernelRelease(kern) ?: "?"
             onLog("<i> release=" + release)
             /* 单遍解析：release 在解压后就能拿到，没必要"先用兜底模板跑一遍、再换同内核模板重算"。
@@ -159,33 +159,33 @@ class UhidRootCalibrator(private val context: Context) {
             val chosen = runCatching { templateFor?.invoke(release) }.getOrNull()?.takeIf { it.isNotBlank() }
             val template = chosen ?: templateJson
             if (chosen != null && chosen != templateJson) {
-                onLog("<i> 已为镜像版本 " + release + " 选择参考模板；不代表镜像相同")
+                onLog("<i> Reference template selected for image version " + release + "; this does not mean the images are identical")
             }
             val templateRelease = runCatching { org.json.JSONObject(template).optString("release", "") }
                 .getOrDefault("")
             if (templateRelease != release) {
-                onLog("<w> 标定参考模板 release=" + templateRelease.ifBlank { "?" } +
-                    " 与镜像 " + release + " 不同；模板仅供字段/布局参考，目标内核字段无法推导时将判失败")
+                onLog("<w> Calibration reference template release=" + templateRelease.ifBlank { "?" } +
+                    " differs from image " + release + "; the template is only a field/layout reference, and calibration fails when target kernel fields cannot be derived")
             }
             val found = KallsymsFinder.find(kern) { msg -> onLog("<k> " + msg) }
-                ?: return Outcome(false, null, release, 0, listOf("内核里找不到 kallsyms 表（定位失败，详见日志）"), emptyList())
+                ?: return Outcome(false, null, release, 0, listOf("kallsyms table not found in kernel (location failed, see log for details)"), emptyList())
             /* 定位成功的最低证据：这三条必须在表里，否则算定位未通过而不是"勉强能标"。 */
             val mustHave = listOf("_text", "_end", "load_module")
             val lacking = mustHave.filter { (found.symbols[it] ?: 0L) == 0L }
             if (lacking.isNotEmpty()) {
                 return Outcome(
                     false, null, release, 0,
-                    listOf("kallsyms 定位可疑：缺少必备符号 " + lacking.joinToString(", ")),
+                    listOf("Suspicious kallsyms location: missing required symbols " + lacking.joinToString(", ")),
                     emptyList(),
                 )
             }
             val btfBytes = BootImage.extractBtf(kern)
             val btf = btfBytes?.let { bytes -> runCatching { Btf.parse(bytes) }.getOrNull() }
-            onLog("<i> btf=" + (btfBytes?.size ?: 0) + " 字节")
+            onLog("<i> btf=" + (btfBytes?.size ?: 0) + " bytes")
             /* 页大小：优先取内核内嵌 .config，取不到才回退 boot 头（容器页大小） */
             val configPageSize = BootImage.kernelPageSizeFromConfig(kern)
             val pageSize = configPageSize ?: info.pageSize
-            onLog("<i> 页大小=" + pageSize + "（来源=" + (if (configPageSize != null) "内核 .config" else "boot 头") + "）")
+            onLog("<i> Page size=" + pageSize + " (source=" + (if (configPageSize != null) "kernel .config" else "boot header") + ")")
             val built = WacomCalib.build(
                 template = template,
                 release = release,
@@ -196,7 +196,7 @@ class UhidRootCalibrator(private val context: Context) {
                 btf = btf,
                 udpSpray = false,
             )
-            onLog("<i> 生成字段 " + built.derived + " 项，ok=" + built.ok)
+            onLog("<i> Generated " + built.derived + " fields, ok=" + built.ok)
             built.problems.take(8).forEach { onLog("<w> " + it) }
             built.notes.take(8).forEach { onLog("<i> " + it) }
             val kernelKey = Regex("g([0-9a-f]{12})").find(release)?.groupValues?.getOrNull(1) ?: ""
@@ -213,8 +213,8 @@ class UhidRootCalibrator(private val context: Context) {
             )
             onLog(
                 "<i> kernel_key=" + kernelKey.ifBlank { "?" } +
-                    " 模板=" + templateRelease.ifBlank { "?" } +
-                    " 模板版本串相同=" + (templateRelease.isNotEmpty() && templateRelease == release),
+                    " template=" + templateRelease.ifBlank { "?" } +
+                    " template version string matches=" + (templateRelease.isNotEmpty() && templateRelease == release),
             )
             /* built.ok=false 时绝不入库、绝不自动激活：上层只看这个 ok。 */
             return Outcome(built.ok, built.json.takeIf { built.ok }, release, built.derived, built.problems, built.notes, meta)

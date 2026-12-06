@@ -137,8 +137,8 @@ class RunLogStoreTest {
             finish(RunResult.SUCCESS, 0, 1L)
         }
         val text = s.textOf(s.listRuns().single())
-        assertTrue(text.contains("# 第 1 次运行"))
-        assertTrue(text.contains("# 设备：dev"))
+        assertTrue(text.contains("# Run #1"))
+        assertTrue(text.contains("# Device: dev"))
         assertTrue(text.contains("only line"))
     }
 
@@ -175,10 +175,10 @@ class RunLogStoreTest {
         val ids = s.listRuns().map { it.runId }.toSet()
         assertEquals(40, ids.size)
         // 最旧的 5 次应被裁掉，最新的保留
-        assertTrue("runId 1 应被裁掉，实际 $ids", !ids.contains(1))
-        assertTrue("runId 5 应被裁掉，实际 $ids", !ids.contains(5))
-        assertTrue("runId 6 应保留，实际 $ids", ids.contains(6))
-        assertTrue("runId 45 应保留，实际 $ids", ids.contains(45))
+        assertTrue("runId 1 should have been trimmed, got $ids", !ids.contains(1))
+        assertTrue("runId 5 should have been trimmed, got $ids", !ids.contains(5))
+        assertTrue("runId 6 should have been kept, got $ids", ids.contains(6))
+        assertTrue("runId 45 should have been kept, got $ids", ids.contains(45))
     }
 
     @Test

@@ -65,41 +65,41 @@ object UserServiceStarter {
         }
 
         if (token == null || packageName == null || className == null || uid == -1) {
-            Log.e(TAG, "缺少必需参数")
+            Log.e(TAG, "Missing required parameters")
             System.exit(1)
             return
         }
 
         val userId = uid / PER_USER_RANGE
 
-        Log.i(TAG, "启动 UserService: package=$packageName, class=$className, uid=$uid, userId=$userId")
+        Log.i(TAG, "Starting UserService: package=$packageName, class=$className, uid=$uid, userId=$userId")
 
         val userBinder = createUserService(packageName, className, userId, debugName)
         if (userBinder == null) {
-            Log.e(TAG, "创建 UserService 实例失败")
+            Log.e(TAG, "Failed to create UserService instance")
             System.exit(1)
             return
         }
 
         val serviceBinder = UserServiceBinder(userBinder)
-        Log.i(TAG, "已创建 UserServiceBinder 包装")
+        Log.i(TAG, "Created UserServiceBinder wrapper")
 
         if (!sendBinderToServer(serviceBinder, token, packageName, className, uid, serviceMode, verificationToken ?: "")) {
-            Log.e(TAG, "发送 Binder 到服务器失败")
+            Log.e(TAG, "Failed to send Binder to server")
             System.exit(1)
             return
         }
 
-        Log.i(TAG, "UserService 启动成功")
+        Log.i(TAG, "UserService started successfully")
 
         Looper.loop()
 
-        Log.i(TAG, "UserService 退出")
+        Log.i(TAG, "UserService exiting")
         System.exit(0)
     }
 
     private fun createUserService(packageName: String, className: String, userId: Int, debugName: String?): IBinder? {
-        Log.i(TAG, "创建 UserService: $packageName/$className")
+        Log.i(TAG, "Creating UserService: $packageName/$className")
 
         return try {
             val activityThread = ActivityThread.systemMain()
@@ -133,12 +133,12 @@ object UserServiceStarter {
                 val mInitialApplication = activityThread.javaClass.getDeclaredField("mInitialApplication")
                 mInitialApplication.isAccessible = true
                 mInitialApplication.set(activityThread, application)
-                Log.i(TAG, "Application 创建成功: ${application.javaClass.name}")
+                Log.i(TAG, "Application created successfully: ${application.javaClass.name}")
             } catch (e: Exception) {
                 // Application 初始化失败时回退到旧的 Context 方案
                 // 主要用于解决部分联发科设备上的兼容性问题
                 // 参见 RikkaApps/Shizuku Issue #1171 和 RikkaApps/Shizuku-API PR #299
-                Log.w(TAG, "无法初始化 Application，已回退到 Context", e);
+                Log.w(TAG, "Failed to initialize Application, fell back to Context", e);
                 application = null;
             }
 
@@ -155,14 +155,14 @@ object UserServiceStarter {
             }
 
             if (instance is IBinder) {
-                Log.i(TAG, "UserService 实例创建成功: $className")
+                Log.i(TAG, "UserService instance created successfully: $className")
                 instance
             } else {
-                Log.e(TAG, "服务类不是 Binder 的子类: ${instance.javaClass.name}")
+                Log.e(TAG, "Service class is not a Binder subclass: ${instance.javaClass.name}")
                 null
             }
         } catch (e: Throwable) {
-            Log.e(TAG, "创建 UserService 失败", e)
+            Log.e(TAG, "Failed to create UserService", e)
             null
         }
     }
@@ -177,7 +177,7 @@ object UserServiceStarter {
         verificationToken: String
     ): Boolean {
         val providerName = "${ServerConstants.MANAGER_APPLICATION_ID}.yuehong"
-        Log.i(TAG, "连接到 Provider: $providerName (客户端包名: $packageName)")
+        Log.i(TAG, "Connected to Provider: $providerName (client package: $packageName)")
 
         val userId = 0
         var provider: IContentProvider? = null
@@ -188,12 +188,12 @@ object UserServiceStarter {
             )
 
             if (provider == null) {
-                Log.e(TAG, "Provider 为 null")
+                Log.e(TAG, "Provider is null")
                 return false
             }
 
             if (!provider.asBinder().pingBinder()) {
-                Log.e(TAG, "Provider 已死亡")
+                Log.e(TAG, "Provider died")
                 return false
             }
 
@@ -218,7 +218,7 @@ object UserServiceStarter {
                 if (container?.binder != null && container.binder!!.pingBinder()) {
                     stellarBinder = container.binder
                     stellarBinder!!.linkToDeath({
-                        Log.i(TAG, "Stellar 服务器已死亡，用户服务退出...")
+                        Log.i(TAG, "Stellar server died, user service exiting...")
                         System.exit(0)
                     }, 0)
 
@@ -227,10 +227,10 @@ object UserServiceStarter {
                         clientBinder = clientContainer.binder
                         if (serviceMode == UserServiceConstants.MODE_ONE_TIME) {
                             clientBinder!!.linkToDeath({
-                                Log.i(TAG, "客户端 App 已退出，一次性模式，服务退出...")
+                                Log.i(TAG, "Client app exited, one-time mode, service exiting...")
                                 System.exit(0)
                             }, 0)
-                            Log.i(TAG, "已设置客户端死亡监听（一次性模式）")
+                            Log.i(TAG, "Client death listener set (one-time mode)")
                         }
                     }
 
@@ -240,14 +240,14 @@ object UserServiceStarter {
 
             false
         } catch (e: Exception) {
-            Log.e(TAG, "发送 Binder 到服务器失败", e)
+            Log.e(TAG, "Failed to send Binder to server", e)
             false
         } finally {
             provider?.let {
                 try {
                     ActivityManagerApis.removeContentProviderExternal(providerName, null)
                 } catch (e: Exception) {
-                    Log.w(TAG, "removeContentProviderExternal 失败", e)
+                    Log.w(TAG, "removeContentProviderExternal failed", e)
                 }
             }
         }

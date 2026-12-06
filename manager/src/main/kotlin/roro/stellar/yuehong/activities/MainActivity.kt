@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
                     putExtra(Intent.EXTRA_STREAM, Uri.parse(effect.uri))
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                startActivity(Intent.createChooser(shareIntent, "分享偏移文件"))
+                startActivity(Intent.createChooser(shareIntent, "Share offset file"))
             }
             is GhostlockEffect.CreateProfileDocument,
             GhostlockEffect.PickDebugFolder,

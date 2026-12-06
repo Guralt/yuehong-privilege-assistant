@@ -56,8 +56,8 @@ fun AssistantGhostKeyWorkbenchControls(
             value = otaUrl,
             onValueChange = { otaUrl = it },
             enabled = wirelessReady && !state.isRunning && !state.isParsingBoot,
-            label = { Text("OTA 链接（可选）") },
-            placeholder = { Text("留空时自动通过 ROM V2 获取") },
+            label = { Text("OTA link (optional)") },
+            placeholder = { Text("Leave empty to fetch automatically via ROM V2") },
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
             keyboardOptions = KeyboardOptions(
@@ -77,7 +77,7 @@ fun AssistantGhostKeyWorkbenchControls(
                 shape = MaterialTheme.shapes.medium,
                 onClick = { bootPicker.launch(arrayOf("*/*")) },
             ) {
-                Text(if (state.isParsingBoot) "解析中…" else "解析本地 boot")
+                Text(if (state.isParsingBoot) "Parsing…" else "Parse local boot")
             }
             if (state.isRunning) {
                 OutlinedButton(
@@ -85,7 +85,7 @@ fun AssistantGhostKeyWorkbenchControls(
                     shape = MaterialTheme.shapes.medium,
                     onClick = onStop,
                 ) {
-                    Text("停止")
+                    Text("Stop")
                 }
             } else {
                 Button(
@@ -94,7 +94,7 @@ fun AssistantGhostKeyWorkbenchControls(
                     shape = MaterialTheme.shapes.medium,
                     onClick = { onRun(otaUrl.trim()) },
                 ) {
-                    Text("开始提权")
+                    Text("Start privilege escalation")
                 }
             }
         }
@@ -103,26 +103,26 @@ fun AssistantGhostKeyWorkbenchControls(
     if (state.showKernelRangeDialog) {
         AlertDialog(
             onDismissRequest = onDismissOutOfRange,
-            title = { Text("内核超出已验证范围") },
-            text = { Text("当前内核 ${state.kernelRelease} 不在已验证范围 ${DeviceBinding.rangeDescription()} 内，仍要继续吗？") },
-            confirmButton = { TextButton(onClick = onConfirmOutOfRange) { Text("仍要继续") } },
-            dismissButton = { TextButton(onClick = onDismissOutOfRange) { Text("取消") } },
+            title = { Text("Kernel outside the verified range") },
+            text = { Text("Current kernel ${state.kernelRelease} is outside the verified range ${DeviceBinding.rangeDescription()}. Continue anyway?") },
+            confirmButton = { TextButton(onClick = onConfirmOutOfRange) { Text("Continue anyway") } },
+            dismissButton = { TextButton(onClick = onDismissOutOfRange) { Text("Cancel") } },
         )
     }
     if (state.showInjectRiskDialog) {
         AlertDialog(
             onDismissRequest = onDismissInjectRisk,
-            title = { Text("正在执行注入阶段") },
-            text = { Text("请勿关闭应用或中断进程。此阶段可能导致设备重启。") },
-            confirmButton = { TextButton(onClick = onDismissInjectRisk) { Text("知道了") } },
+            title = { Text("Injection phase in progress") },
+            text = { Text("Do not close the app or interrupt the process. This phase may cause the device to reboot.") },
+            confirmButton = { TextButton(onClick = onDismissInjectRisk) { Text("Got it") } },
         )
     }
     if (state.showUsbCloseDialog) {
         AlertDialog(
             onDismissRequest = onDismissUsbWarning,
-            title = { Text("USB 调试仍处于开启状态") },
-            text = { Text("提权完成。若不再需要 ADB，请到系统设置中关闭 USB 调试。") },
-            confirmButton = { TextButton(onClick = onDismissUsbWarning) { Text("确定") } },
+            title = { Text("USB debugging is still on") },
+            text = { Text("Privilege escalation complete. If you no longer need ADB, turn off USB debugging in system settings.") },
+            confirmButton = { TextButton(onClick = onDismissUsbWarning) { Text("OK") } },
         )
     }
 }

@@ -29,7 +29,7 @@ object HoconSupport {
     fun parseObject(text: String, includer: ((String) -> String?)? = null): Map<String, Any?> {
         val v = parseValue(text, includer)
         @Suppress("UNCHECKED_CAST")
-        return v as? Map<String, Any?> ?: throw HoconParseException("顶层必须是对象")
+        return v as? Map<String, Any?> ?: throw HoconParseException("Top level must be an object")
     }
 
     /** 反向序列化：将嵌套结构渲染为合法 HOCON 文本。 */
@@ -54,7 +54,7 @@ object HoconSupport {
             if (i < n && (src[i] == '{' || src[i] == '[')) {
                 val v = parseValue(false)
                 skipWsAndComments()
-                if (i < n) throw HoconParseException("解析后存在多余字符 @$i")
+                if (i < n) throw HoconParseException("Trailing characters after parse @$i")
                 return v
             }
             val map = LinkedHashMap<String, Any?>()
@@ -78,7 +78,7 @@ object HoconSupport {
                 } else if (hasEq) {
                     parseValue(true)
                 } else {
-                    throw HoconParseException("字段 '$key' 缺少值或 '{' @$i")
+                    throw HoconParseException("Field '$key' is missing a value or '{' @$i")
                 }
                 assignPath(map, key, value)
             }
@@ -105,7 +105,7 @@ object HoconSupport {
             val map = LinkedHashMap<String, Any?>()
             while (true) {
                 skipWsAndComments()
-                if (i >= n) throw HoconParseException("对象未闭合")
+                if (i >= n) throw HoconParseException("Object not closed")
                 if (src[i] == '}') { i++; break }
                 if (src[i] == ',') { i++; continue }
                 val includedNested = tryParseInclude()
@@ -124,7 +124,7 @@ object HoconSupport {
                         skipWsAndComments()
                         parseValue(true)
                     } else {
-                        throw HoconParseException("字段 '$key' 缺少值或 '{' @$i")
+                        throw HoconParseException("Field '$key' is missing a value or '{' @$i")
                     }
                 }
                 assignPath(map, key, value)
@@ -137,7 +137,7 @@ object HoconSupport {
             val list = ArrayList<Any?>()
             while (true) {
                 skipWsAndComments()
-                if (i >= n) throw HoconParseException("数组未闭合")
+                if (i >= n) throw HoconParseException("Array not closed")
                 if (src[i] == ']') { i++; break }
                 list.add(parseValue(false))
                 skipWsAndComments()
@@ -165,7 +165,7 @@ object HoconSupport {
             if (i < n && src[i] == ';') i++
             val text = includer?.invoke(incPath)
                 ?: throw HoconParseException(
-                    "遇到 include \"$incPath\" 但未提供 includer 回调，无法解析被包含文件（配置会被静默丢弃，已拒绝）")
+                    "Encountered include \"$incPath\" but no includer callback was provided, so the included file cannot be resolved (config would be silently dropped, rejected)")
             return HoconSupport.parseObject(text, includer)
         }
 
@@ -235,7 +235,7 @@ object HoconSupport {
                 i++
             }
             val raw = src.substring(start, i).trim()
-            if (raw.isEmpty()) throw HoconParseException("空字面量 @$start")
+            if (raw.isEmpty()) throw HoconParseException("Empty literal @$start")
             return coerceLiteral(raw)
         }
 
@@ -294,7 +294,7 @@ object HoconSupport {
                     else -> { sb.append(c); i++ }
                 }
             }
-            throw HoconParseException("引号字符串未闭合 @$at")
+            throw HoconParseException("Unterminated quoted string @$at")
         }
 
         /** 将 key（可能含 '.'）按路径赋值到 map。 */

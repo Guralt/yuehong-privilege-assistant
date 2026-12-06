@@ -62,13 +62,13 @@ object UpdateUtils {
 
             val response = client.newCall(requestBuilder.build()).execute()
             if (!response.isSuccessful) {
-                Log.e(TAG, "$sourceName 获取更新信息失败，响应码: ${response.code}")
+                Log.e(TAG, "$sourceName failed to fetch update info, response code: ${response.code}")
                 return null
             }
 
             val responseBody = response.body?.string()
             if (responseBody.isNullOrEmpty()) {
-                Log.e(TAG, "响应内容为空")
+                Log.e(TAG, "Response body is empty")
                 return null
             }
 
@@ -82,11 +82,11 @@ object UpdateUtils {
             return if (versionCode > 0) {
                 AppUpdate(versionName, versionCode, body, downloadUrl)
             } else {
-                Log.e(TAG, "解析 versionCode 失败，tag: $tagName")
+                Log.e(TAG, "Failed to parse versionCode, tag: $tagName")
                 null
             }
         } catch (e: Exception) {
-            Log.e(TAG, "$sourceName 检查更新失败: ${e.message}", e)
+            Log.e(TAG, "$sourceName update check failed: ${e.message}", e)
             return null
         }
     }

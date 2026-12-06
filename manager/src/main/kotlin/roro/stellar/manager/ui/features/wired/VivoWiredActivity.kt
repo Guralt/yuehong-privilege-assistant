@@ -106,19 +106,19 @@ internal sealed interface AdbConsoleCommand {
 
 private fun parseAdbConsoleCommand(input: String): AdbConsoleCommand {
     val original = input.trim()
-    require(original.isNotBlank()) { "请输入 ADB 命令" }
+    require(original.isNotBlank()) { "Please enter an ADB command" }
     if (!original.startsWith("adb ", ignoreCase = true) && !original.equals("adb", ignoreCase = true)) {
         val shell = when {
             original.startsWith("shell:", ignoreCase = true) -> original.substring(6).trim()
             original.startsWith("shell ", ignoreCase = true) -> original.substring(6).trim()
             else -> original
         }
-        require(shell.isNotBlank()) { "Shell 命令为空" }
+        require(shell.isNotBlank()) { "Shell command is empty" }
         return AdbConsoleCommand.Shell(shell)
     }
 
     val body = original.removePrefixIgnoreCase("adb").trim()
-    require(body.isNotBlank()) { "请输入 adb 子命令" }
+    require(body.isNotBlank()) { "Please enter an adb subcommand" }
     if (body.startsWith("shell ", ignoreCase = true)) {
         return AdbConsoleCommand.Shell(body.substring(6).trim().also { require(it.isNotBlank()) })
     }
@@ -129,11 +129,11 @@ private fun parseAdbConsoleCommand(input: String): AdbConsoleCommand {
     val args = tokenizeAdbCommand(body)
     return when (args.first().lowercase()) {
         "push" -> {
-            require(args.size == 3) { "用法：adb push <本地文件> <目标路径>" }
+            require(args.size == 3) { "Usage: adb push <local file> <target path>" }
             AdbConsoleCommand.Push(args[1], args[2])
         }
         "pull" -> {
-            require(args.size in 2..3) { "用法：adb pull <目标文件> [本地文件名]" }
+            require(args.size in 2..3) { "Usage: adb pull <target file> [local file name]" }
             val localName = args.getOrNull(2)?.substringAfterLast('/')
                 ?.substringAfterLast('\\')
                 ?.takeIf(String::isNotBlank)
@@ -141,12 +141,12 @@ private fun parseAdbConsoleCommand(input: String): AdbConsoleCommand {
             AdbConsoleCommand.Pull(args[1], localName)
         }
         "install", "install-multiple" -> {
-            require(args.size >= 2) { "用法：adb install [参数] <APK>" }
-            require(args.first().equals("install", ignoreCase = true)) { "当前文件选择器一次安装一个 APK" }
+            require(args.size >= 2) { "Usage: adb install [options] <APK>" }
+            require(args.first().equals("install", ignoreCase = true)) { "The current file picker installs one APK at a time" }
             AdbConsoleCommand.Install(args.last(), args.drop(1).dropLast(1))
         }
         "uninstall" -> {
-            require(args.size >= 2) { "用法：adb uninstall [参数] <包名>" }
+            require(args.size >= 2) { "Usage: adb uninstall [options] <package name>" }
             AdbConsoleCommand.Shell("pm uninstall ${args.drop(1).joinToString(" ") { shellQuote(it) }}")
         }
         "reboot" -> AdbConsoleCommand.Reboot(args.getOrNull(1).orEmpty())
@@ -157,12 +157,12 @@ private fun parseAdbConsoleCommand(input: String): AdbConsoleCommand {
         "enable-verity" -> AdbConsoleCommand.Service("enable-verity:")
         "tcpip" -> {
             val port = args.getOrNull(1)?.toIntOrNull()
-            require(port != null && port in 1..65535) { "用法：adb tcpip <1-65535>" }
+            require(port != null && port in 1..65535) { "Usage: adb tcpip <1-65535>" }
             AdbConsoleCommand.Service("tcpip:$port")
         }
         "usb" -> AdbConsoleCommand.Service("usb:")
         "service" -> {
-            require(args.size == 2 && ':' in args[1]) { "用法：adb service <原始服务名>" }
+            require(args.size == 2 && ':' in args[1]) { "Usage: adb service <original service name>" }
             AdbConsoleCommand.Service(args[1])
         }
         "devices", "get-state", "get-serialno", "wait-for-device", "version" ->
@@ -170,8 +170,8 @@ private fun parseAdbConsoleCommand(input: String): AdbConsoleCommand {
         "logcat", "bugreport" -> AdbConsoleCommand.Shell(args.joinToString(" "))
         "help", "--help", "-h" -> AdbConsoleCommand.Help
         "start-server", "kill-server", "connect", "disconnect", "pair", "forward", "reverse" ->
-            throw IllegalArgumentException("该命令属于电脑端 ADB Server，不适用于手机 OTG 直连")
-        else -> throw IllegalArgumentException("未知的 adb 子命令：${args.first()}")
+            throw IllegalArgumentException("This command belongs to the desktop ADB server and does not apply to a phone OTG direct connection")
+        else -> throw IllegalArgumentException("Unknown adb subcommand: ${args.first()}")
     }
 }
 
@@ -192,9 +192,9 @@ private fun tokenizeAdbCommand(input: String): List<String> {
             else -> current.append(character)
         }
     }
-    require(quote == null) { "命令引号未闭合" }
+    require(quote == null) { "Command quote not closed" }
     if (current.isNotEmpty()) result += current.toString()
-    require(result.isNotEmpty()) { "ADB 命令为空" }
+    require(result.isNotEmpty()) { "ADB command is empty" }
     return result
 }
 
@@ -224,7 +224,7 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
     private val app = application.applicationContext
     private val usbManager by lazy {
         app.getSystemService(UsbManager::class.java)
-            ?: throw IOException("当前设备的 USB Host 服务不可用")
+            ?: throw IOException("USB Host service is unavailable on this device")
     }
     // The shared workbench also creates this ViewModel in Stellar mode. Only
     // initialize keys on the actual connection's IO path, never during composition.
@@ -232,7 +232,7 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
         try {
             AdbKey(PreferenceAdbKeyStore(StellarSettings.getPreferences()), "YueHong-Wired")
         } catch (error: Exception) {
-            throw IOException("有线 ADB 密钥初始化失败：${error.message ?: error.javaClass.simpleName}", error)
+            throw IOException("Failed to initialize wired ADB key: ${error.message ?: error.javaClass.simpleName}", error)
         }
     }
     private val _state = MutableStateFlow(VivoWiredProgress())
@@ -295,18 +295,18 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
             is AdbConsoleCommand.Pull,
             is AdbConsoleCommand.Install,
             -> {
-                reportAdbCommandError(input, "该命令需要先通过系统文件选择器选择文件")
+                reportAdbCommandError(input, "This command requires selecting a file via the system file picker first")
                 return
             }
             AdbConsoleCommand.Help -> {
                 appendAdbTestLog(ADB_COMMAND_HELP)
-                _state.value = _state.value.copy(status = "ADB 命令帮助已写入日志")
+                _state.value = _state.value.copy(status = "ADB command help written to log")
                 return
             }
             is AdbConsoleCommand.Local -> {
                 if (parsed.name == "version") {
-                    appendAdbTestLog("月虹 USB ADB Host v1.3")
-                    _state.value = _state.value.copy(status = "ADB Host 版本信息已写入日志")
+                    appendAdbTestLog("Yuehong USB ADB Host v1.3")
+                    _state.value = _state.value.copy(status = "ADB Host version info written to log")
                     return
                 }
             }
@@ -316,32 +316,32 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
             when (parsed) {
                 is AdbConsoleCommand.Push -> {
                     val source = File(parsed.localHint)
-                    require(source.isAbsolute) { "adb push 的本地文件必须使用绝对路径" }
-                    require(source.isFile) { "本地文件不存在：${parsed.localHint}" }
-                    require(source.canRead()) { "本地文件不可读取：${parsed.localHint}" }
+                    require(source.isAbsolute) { "adb push local file must use an absolute path" }
+                    require(source.isFile) { "Local file does not exist: ${parsed.localHint}" }
+                    require(source.canRead()) { "Local file is not readable: ${parsed.localHint}" }
                     pushConsoleFileWithRetry(client, source, parsed.remotePath)
-                    AdbConsoleResult("推送完成：${source.absolutePath} -> ${parsed.remotePath}")
+                    AdbConsoleResult("Push completed: ${source.absolutePath} -> ${parsed.remotePath}")
                 }
                 is AdbConsoleCommand.Shell -> {
                     val result = client.shell(parsed.command)
-                    AdbConsoleResult(result.output.ifBlank { "（无输出）" }, result.exitCode)
+                    AdbConsoleResult(result.output.ifBlank { "(No output)" }, result.exitCode)
                 }
                 is AdbConsoleCommand.Reboot -> {
                     client.reboot(parsed.target)
                     AdbConsoleResult(
-                        "已发送重启命令${parsed.target.takeIf(String::isNotBlank)?.let { "：$it" }.orEmpty()}",
+                        "Reboot command sent${parsed.target.takeIf(String::isNotBlank)?.let { ": $it" }.orEmpty()}",
                         keepConnection = false,
                     )
                 }
                 is AdbConsoleCommand.Service -> {
                     val output = client.service(parsed.name)
                     AdbConsoleResult(
-                        output.ifBlank { "服务 ${parsed.name} 已执行" },
+                        output.ifBlank { "Service ${parsed.name} executed" },
                         keepConnection = false,
                     )
                 }
                 is AdbConsoleCommand.Local -> executeLocalAdbCommand(client, parsed.name)
-                else -> throw IllegalArgumentException("ADB 命令分派失败")
+                else -> throw IllegalArgumentException("Failed to dispatch ADB command")
             }
         }
     }
@@ -349,24 +349,24 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
     fun pullAdbFile(uri: Uri, command: AdbConsoleCommand.Pull, displayCommand: String) {
         startAdbConsoleOperation(displayCommand) { client ->
             val output = app.contentResolver.openOutputStream(uri, "wt")
-                ?: throw IOException("本地保存位置无法写入")
+                ?: throw IOException("Local save location is not writable")
             val transferred = output.use { destination ->
                 client.pull(command.remotePath, destination) { bytes ->
-                    publishAdbTransferProgress("正在拉取文件", bytes, -1L)
+                    publishAdbTransferProgress("Pulling file", bytes, -1L)
                 }
             }
-            AdbConsoleResult("拉取完成：${command.remotePath}，共 $transferred 字节")
+            AdbConsoleResult("Pull completed: ${command.remotePath}, $transferred bytes total")
         }
     }
 
     fun installAdbPackage(uri: Uri, command: AdbConsoleCommand.Install, displayCommand: String) {
         startAdbConsoleOperation(displayCommand) { client ->
-            require(command.flags.all { it.length <= 128 && '\u0000' !in it }) { "APK 安装参数无效" }
+            require(command.flags.all { it.length <= 128 && '\u0000' !in it }) { "Invalid APK install options" }
             val remotePath = "/data/local/tmp/yh_adb_install_${System.nanoTime()}.apk"
             try {
                 val totalBytes = contentLength(uri)
                 val input = app.contentResolver.openInputStream(uri)
-                    ?: throw IOException("所选 APK 无法读取")
+                    ?: throw IOException("Selected APK cannot be read")
                 input.use { source ->
                     client.push(
                         source = source,
@@ -374,12 +374,12 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
                         totalBytes = totalBytes,
                         onLog = ::appendAdbTestLog,
                     ) { transferred, total ->
-                        publishAdbTransferProgress("正在传输 APK", transferred, total)
+                        publishAdbTransferProgress("Transferring APK", transferred, total)
                     }
                 }
                 val flags = command.flags.joinToString(" ") { shellQuote(it) }
                 val result = client.shell("pm install $flags ${shellQuote(remotePath)}")
-                AdbConsoleResult(result.output.ifBlank { "（无输出）" }, result.exitCode)
+                AdbConsoleResult(result.output.ifBlank { "(No output)" }, result.exitCode)
             } finally {
                 runCatching { client.shell("rm -f -- ${shellQuote(remotePath)}") }
             }
@@ -388,10 +388,10 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
 
     fun reportAdbCommandError(input: String, reason: String) {
         appendAdbTestLog("$ ${input.trim()}")
-        appendAdbTestLog("失败：${reason.ifBlank { "ADB 命令无效" }}")
+        appendAdbTestLog("Failed: ${reason.ifBlank { "Invalid ADB command" }}")
         _state.value = _state.value.copy(
             running = false,
-            status = reason.ifBlank { "ADB 命令无效" },
+            status = reason.ifBlank { "Invalid ADB command" },
             success = false,
         )
     }
@@ -410,9 +410,9 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
                     stage = VivoWiredStage.Connecting,
                     running = true,
                     status = if (consoleClient != null) {
-                        "正在复用 USB ADB 连接执行命令"
+                        "Reusing USB ADB connection to run command"
                     } else {
-                        "正在连接目标设备执行 ADB 命令"
+                        "Connecting to target device to run ADB command"
                     },
                     transferProgress = null,
                     success = false,
@@ -421,15 +421,15 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
                 client = acquireConsoleClient()
                 val result = operation(client)
                 keepConnection = result.keepConnection
-                appendAdbTestLog(result.output.ifBlank { "（无输出）" })
-                appendAdbTestLog("退出码=${result.exitCode}")
+                appendAdbTestLog(result.output.ifBlank { "(No output)" })
+                appendAdbTestLog("Exit code=${result.exitCode}")
                 _state.value = _state.value.copy(
                     stage = VivoWiredStage.Idle,
                     running = false,
                     status = if (keepConnection) {
-                        "ADB 命令执行完成，连接已保持（退出码=${result.exitCode}）"
+                        "ADB command completed, connection kept (exit code=${result.exitCode})"
                     } else {
-                        "ADB 命令执行完成（退出码=${result.exitCode}）"
+                        "ADB command completed (exit code=${result.exitCode})"
                     },
                     transferProgress = null,
                     success = result.exitCode == 0,
@@ -444,7 +444,7 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
                 }
                 if (!stopRequested) {
                     val reason = error.message?.takeIf(String::isNotBlank) ?: error.javaClass.simpleName
-                    appendAdbTestLog("失败：$reason")
+                    appendAdbTestLog("Failed: $reason")
                     _state.value = _state.value.copy(
                         stage = VivoWiredStage.Idle,
                         running = false,
@@ -482,7 +482,7 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
                     deferredPartIndices = deferredPartIndices,
                     onLog = ::appendAdbTestLog,
                 ) { transferred, total ->
-                    publishAdbTransferProgress("正在推送文件", transferred, total)
+                    publishAdbTransferProgress("Pushing file", transferred, total)
                 }
                 return
             } catch (error: UsbAdbClient.TransportException) {
@@ -492,8 +492,8 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
                     partFailures[interruptedPart] = failures
                     deferredPartIndices += interruptedPart
                     appendAdbTestLog(
-                        "分片${interruptedPart.toString().padStart(5, '0')} 已标记为延后处理，" +
-                            "先继续后续分片（失败$failures/$SAME_PART_TRANSFER_ATTEMPTS）",
+                        "Part ${interruptedPart.toString().padStart(5, '0')} marked for deferred handling, " +
+                            "continuing with later parts first (failed $failures/$SAME_PART_TRANSFER_ATTEMPTS)",
                     )
                     if (failures >= SAME_PART_TRANSFER_ATTEMPTS) throw error
                 } else {
@@ -503,12 +503,12 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
                 if (transportFailures >= SAME_PART_TRANSFER_ATTEMPTS || reconnects >= MAX_FILE_TRANSFER_RECONNECTS) {
                     throw error
                 }
-                appendAdbTestLog("USB ADB 传输中断，关闭失效会话并重新建立 ADB transport")
+                appendAdbTestLog("USB ADB transfer interrupted, closing failed session and re-establishing ADB transport")
                 discardConsoleClient(client)
                 client = connectTarget(false)
                 consoleClient = client
                 activeClient = client
-                appendAdbTestLog("ADB transport 已重新握手，继续未完成分片")
+                appendAdbTestLog("ADB transport re-handshaked, continuing unfinished parts")
                 resumeRemoteParts = true
             }
         }
@@ -517,12 +517,12 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
     private suspend fun acquireConsoleClient(): UsbAdbClient {
         consoleClient?.let { client ->
             activeClient = client
-            appendAdbTestLog("复用现有 USB ADB 连接")
+            appendAdbTestLog("Reusing existing USB ADB connection")
             return client
         }
         return connectTarget(false).also { client ->
             consoleClient = client
-            appendAdbTestLog("USB ADB 连接已建立并保持")
+            appendAdbTestLog("USB ADB connection established and kept")
         }
     }
 
@@ -548,7 +548,7 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
                     ?: client.shell("getprop ro.serialno").output.trim()
                 AdbConsoleResult(serial.ifBlank { "unknown" })
             }
-            else -> throw IllegalArgumentException("未知的本地 ADB 命令：$command")
+            else -> throw IllegalArgumentException("Unknown local ADB command: $command")
         }
 
     private fun startInternal(
@@ -578,7 +578,7 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
         _state.value = _state.value.copy(
             stage = VivoWiredStage.Idle,
             running = false,
-            status = "操作已停止",
+            status = "Operation stopped",
             success = false,
         )
         runCatching { permissionWaiter?.cancel() }
@@ -609,8 +609,8 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
             requireUsbPermissionReceiver()
             val device = UsbAdbClient.findAdbDevices(usbManager).firstOrNull()
             _state.value = current.copy(
-                status = if (device != null) "已检测到有线 ADB 目标设备" else "请通过 OTG 连接 vivo/iQOO 目标设备",
-                target = device?.let(::describeUsbDevice) ?: "尚未连接目标设备",
+                status = if (device != null) "Wired ADB target device detected" else "Please connect a vivo/iQOO target device via OTG",
+                target = device?.let(::describeUsbDevice) ?: "Target device not connected yet",
             )
         } catch (error: Exception) {
             publishUsbUnavailable(current, error)
@@ -624,8 +624,8 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
     private fun publishUsbUnavailable(current: VivoWiredProgress, error: Throwable) {
         _state.value = current.copy(
             stage = VivoWiredStage.Failed,
-            status = "有线 ADB 不可用：${error.message ?: error.javaClass.simpleName}",
-            target = "无法读取 USB 设备",
+            status = "Wired ADB unavailable: ${error.message ?: error.javaClass.simpleName}",
+            target = "Cannot read USB device",
             success = false,
             successProfile = null,
         )
@@ -633,7 +633,7 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
 
     private fun requireUsbPermissionReceiver() {
         permissionReceiverRegistration.exceptionOrNull()?.let { error ->
-            throw IOException("USB 授权监听初始化失败：${error.message ?: error.javaClass.simpleName}", error)
+            throw IOException("Failed to initialize USB authorization listener: ${error.message ?: error.javaClass.simpleName}", error)
         }
     }
 
@@ -641,7 +641,7 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
         val manufacturer = runCatching { device.manufacturerName }.getOrNull().orEmpty().trim()
         val product = runCatching { device.productName }.getOrNull().orEmpty().trim()
         val identity = listOf(manufacturer, product).filter(String::isNotBlank).distinct().joinToString(" ")
-        return "${identity.ifBlank { "USB ADB 设备" }} · USB=%04X:%04X".format(device.vendorId, device.productId)
+        return "${identity.ifBlank { "USB ADB device" }} · USB=%04X:%04X".format(device.vendorId, device.productId)
     }
 
     private fun publishStatus(status: String) {
@@ -651,7 +651,7 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
     private fun appendAdbTestLog(message: String) {
         val added = message.lineSequence()
             .filter(String::isNotBlank)
-            .map { "[ADB测试] $it" }
+            .map { "[ADB test] $it" }
             .toList()
         _state.value = _state.value.copy(logs = (_state.value.logs + added).takeLast(MAX_LOG_LINES))
     }
@@ -663,7 +663,7 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
             null
         }
         _state.value = _state.value.copy(
-            status = if (percent == null) "$label（$transferredBytes 字节）" else "$label（$percent%）",
+            status = if (percent == null) "$label ($transferredBytes bytes)" else "$label ($percent%)",
             transferProgress = percent,
         )
     }
@@ -689,7 +689,7 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
                 if (device == null) {
                     lastUsbPermissionKey = null
                     lastUsbPermissionAt = 0L
-                    publishStatus(if (waitingAfterReboot) "等待目标设备重启后重新连接" else "等待 OTG 连接目标设备")
+                    publishStatus(if (waitingAfterReboot) "Waiting to reconnect after target device reboots" else "Waiting for OTG connection to target device")
                     delay(DEVICE_SCAN_INTERVAL_MS)
                     continue
                 }
@@ -702,11 +702,11 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
                         // transport is being rebuilt for the same USB device.
                         // The open attempt below will succeed as soon as the
                         // framework finishes restoring the existing grant.
-                        publishStatus("复用当前 USB 访问授权")
+                        publishStatus("Reusing current USB access authorization")
                     } else {
-                        publishStatus("等待授予 USB 访问权限")
+                        publishStatus("Waiting for USB access permission to be granted")
                         if (!requestUsbPermission(device.deviceId)) {
-                            throw IOException("USB 访问权限未授予")
+                            throw IOException("USB access permission not granted")
                         }
                         lastUsbPermissionKey = permissionKey
                         lastUsbPermissionAt = SystemClock.elapsedRealtime()
@@ -725,7 +725,7 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
                         continue
                 }
                 try {
-                    publishStatus("正在建立 USB ADB 连接，请确认目标设备调试授权")
+                    publishStatus("Establishing USB ADB connection, please confirm debugging authorization on the target device")
                     client.connect()
                     // CNXN is only the transport handshake.  Probe the shell
                     // service before publishing a usable target; otherwise a
@@ -733,7 +733,7 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
                     // is rejected on the stale transport.
                     val probe = client.shell("true")
                     if (probe.exitCode != 0) {
-                        throw IOException("ADB Shell 探针退出码=${probe.exitCode}")
+                        throw IOException("ADB Shell probe exit code=${probe.exitCode}")
                     }
                     _state.value = _state.value.copy(target = client.connectionSummary())
                     activeClient = client
@@ -741,14 +741,14 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
                 } catch (error: Throwable) {
                     lastError = error
                     if (error is UsbAdbClient.ServiceRejectedException) {
-                        publishStatus("ADB 已握手，但 Shell 服务尚未就绪")
+                        publishStatus("ADB handshake done, but Shell service is not ready yet")
                     }
                     client.close()
                     delay(DEVICE_SCAN_INTERVAL_MS)
                 }
             }
             @Suppress("UNREACHABLE_CODE")
-            throw IOException(lastError?.message ?: "USB ADB 连接失败")
+            throw IOException(lastError?.message ?: "USB ADB connection failed")
         }
     }
 
@@ -811,15 +811,15 @@ internal class VivoWiredViewModel(application: Application) : AndroidViewModel(a
         const val MAX_LOG_LINES = 1_500
         const val SAME_PART_TRANSFER_ATTEMPTS = 12
         const val MAX_FILE_TRANSFER_RECONNECTS = 64
-        const val ADB_COMMAND_HELP = """支持命令：
-adb shell <命令> / adb exec-out <命令>
-adb push <本地文件> <目标路径>
-adb pull <目标文件> [本地文件名]
-adb install [参数] <APK> / adb uninstall [参数] <包名>
+        const val ADB_COMMAND_HELP = """Supported commands:
+adb shell <command> / adb exec-out <command>
+adb push <local file> <target path>
+adb pull <target file> [local file name]
+adb install [options] <APK> / adb uninstall [options] <package name>
 adb devices / get-state / get-serialno / wait-for-device
 adb reboot [bootloader|recovery|fastboot|sideload]
-adb root / unroot / remount / tcpip <端口> / usb
-adb service <原始 adbd 服务名>
+adb root / unroot / remount / tcpip <port> / usb
+adb service <original adbd service name>
 adb logcat / bugreport"""
     }
 }
@@ -872,7 +872,7 @@ private fun VivoWiredScreen(viewModel: VivoWiredViewModel = viewModel()) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()) {
                 viewModel.executeAdbCommand(command)
             } else {
-                viewModel.reportAdbCommandError(command, "未授予本机文件访问权限")
+                viewModel.reportAdbCommandError(command, "Local file access permission not granted")
             }
         }
     }
@@ -930,7 +930,7 @@ private fun VivoWiredScreen(viewModel: VivoWiredViewModel = viewModel()) {
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = "连接设备信息",
+                        text = "Connected device info",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -1005,7 +1005,7 @@ private fun VivoWiredScreen(viewModel: VivoWiredViewModel = viewModel()) {
                         ) {
                             Text(
                                 modifier = Modifier.weight(1f),
-                                text = "高级 ADB 工具",
+                                text = "Advanced ADB tools",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -1024,7 +1024,7 @@ private fun VivoWiredScreen(viewModel: VivoWiredViewModel = viewModel()) {
                                 onValueChange = { adbTestCommand = it },
                                 enabled = !state.running,
                                 singleLine = true,
-                                label = { Text("ADB 命令") },
+                                label = { Text("ADB command") },
                             )
                             Button(
                                 modifier = Modifier.height(56.dp),
@@ -1068,7 +1068,7 @@ private fun VivoWiredScreen(viewModel: VivoWiredViewModel = viewModel()) {
                                                                 pendingAdbPathCommand = ""
                                                                 viewModel.reportAdbCommandError(
                                                                     adbTestCommand,
-                                                                    error.message ?: "无法打开本机文件访问设置",
+                                                                    error.message ?: "Cannot open local file access settings",
                                                                 )
                                                             }
                                                     }
@@ -1080,7 +1080,7 @@ private fun VivoWiredScreen(viewModel: VivoWiredViewModel = viewModel()) {
                                     }
                                 },
                             ) {
-                                Text("执行")
+                                Text("Run")
                             }
                         }
                     }
@@ -1208,7 +1208,7 @@ internal fun VivoWiredWorkbenchControls(viewModel: VivoWiredViewModel) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
-            text = if (state.target == "尚未读取目标设备") state.status else "${state.target} · ${state.status}",
+            text = if (state.target == "Target device not read yet") state.status else "${state.target} · ${state.status}",
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

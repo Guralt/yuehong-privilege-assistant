@@ -48,7 +48,7 @@ class UsbAdbClient(
     /** The transport is alive, but adbd explicitly rejected a service open. */
     class ServiceRejectedException(
         val service: String,
-    ) : IOException("目标设备拒绝打开 ADB 服务：$service")
+    ) : IOException("Target device refused to open ADB service: $service")
 
     /** A USB request failed; the caller can recover it without recreating the ADB transport. */
     class TransportException(
@@ -58,13 +58,13 @@ class UsbAdbClient(
     ) : IOException(message, cause)
 
     private val adbInterface: UsbInterface = findAdbInterface(device)
-        ?: throw IOException("目标设备没有可用的 ADB USB 接口")
+        ?: throw IOException("Target device has no available ADB USB interface")
     private val inputEndpoint: UsbEndpoint = findEndpoint(adbInterface, UsbConstants.USB_DIR_IN)
-        ?: throw IOException("目标设备缺少 ADB 输入端点")
+        ?: throw IOException("Target device is missing the ADB input endpoint")
     private val outputEndpoint: UsbEndpoint = findEndpoint(adbInterface, UsbConstants.USB_DIR_OUT)
-        ?: throw IOException("目标设备缺少 ADB 输出端点")
+        ?: throw IOException("Target device is missing the ADB output endpoint")
     private val connection: UsbDeviceConnection = usbManager.openDevice(device)
-        ?: throw IOException("USB 设备打开失败，请重新授予 USB 权限")
+        ?: throw IOException("Failed to open USB device, please grant USB permission again")
 
     private var connected = false
     private var maxPayload = USB_ADB_LEGACY_MAX_PAYLOAD_BYTES
@@ -84,7 +84,7 @@ class UsbAdbClient(
 
     private fun initializeUsbRequests() {
         if (!connection.claimInterface(adbInterface, true)) {
-            throw IOException("ADB USB 接口占用失败")
+            throw IOException("Failed to claim ADB USB interface")
         }
         outputRequest = UsbRequest()
         inputRequest = UsbRequest()
@@ -94,7 +94,7 @@ class UsbAdbClient(
             runCatching { outputRequest.close() }
             runCatching { inputRequest.close() }
             runCatching { connection.releaseInterface(adbInterface) }
-            throw IOException("ADB USB 请求初始化失败")
+            throw IOException("Failed to initialize ADB USB request")
         }
     }
 
@@ -106,7 +106,7 @@ class UsbAdbClient(
         var message = read()
         if (message.command == A_AUTH) {
             if (message.arg0 != ADB_AUTH_TOKEN || message.data == null) {
-                throw IOException("目标设备返回了无效的 ADB 授权请求")
+                throw IOException("Target device returned an invalid ADB authorization request")
             }
             write(A_AUTH, ADB_AUTH_SIGNATURE, 0, key.sign(message.data))
             message = read()
@@ -115,12 +115,12 @@ class UsbAdbClient(
                 message = try {
                     read(AUTH_TIMEOUT_MS)
                 } catch (error: IOException) {
-                    throw IOException("请在目标设备上确认“允许 USB 调试”", error)
+                    throw IOException("Please confirm “Allow USB debugging” on the target device", error)
                 }
             }
         }
         if (message.command != A_CNXN) {
-            throw IOException("目标设备未完成 ADB 连接")
+            throw IOException("Target device did not complete the ADB connection")
         }
         val negotiatedVersion = minOf(message.arg0, USB_ADB_VERSION)
         skipChecksum = negotiatedVersion >= USB_ADB_SKIP_CHECKSUM_VERSION
@@ -138,9 +138,9 @@ class UsbAdbClient(
         val serial = runCatching { device.serialNumber }.getOrNull().orEmpty().trim()
         val identity = listOf(manufacturer, product).filter(String::isNotBlank).distinct().joinToString(" ")
         val usb = "%04X:%04X".format(device.vendorId, device.productId)
-        val serialText = serial.takeIf(String::isNotBlank)?.let { " · 序列号=$it" }.orEmpty()
+        val serialText = serial.takeIf(String::isNotBlank)?.let { " · Serial=$it" }.orEmpty()
         return buildString {
-            append(identity.ifBlank { "USB ADB 设备" })
+            append(identity.ifBlank { "USB ADB device" })
             append(" · USB=$usb$serialText")
             append('\n')
             append(
@@ -158,7 +158,7 @@ class UsbAdbClient(
     /** Sends Android's native reboot service request to the connected target. */
     fun reboot(target: String = "") {
         ensureConnected()
-        require(target.isEmpty() || REBOOT_TARGET_PATTERN.matches(target)) { "无效的重启目标" }
+        require(target.isEmpty() || REBOOT_TARGET_PATTERN.matches(target)) { "Invalid reboot target" }
         val localId = nextLocalId.getAndIncrement()
         write(A_OPEN, localId, 0, "reboot:$target")
         val response = read(REBOOT_ACK_TIMEOUT_MS)
@@ -173,7 +173,7 @@ class UsbAdbClient(
                 runCatching { write(A_CLSE, localId, response.arg0) }
             }
             else -> {
-                throw IOException("目标设备拒绝了重启请求")
+                throw IOException("Target device refused the reboot request")
             }
         }
     }
@@ -197,7 +197,7 @@ class UsbAdbClient(
     fun service(name: String): String {
         ensureConnected()
         require(name.isNotBlank() && name.length <= MAX_SERVICE_NAME_CHARS && '\u0000' !in name) {
-            "无效的 ADB 服务名"
+            "Invalid ADB service name"
         }
         return readService(name).toString(Charsets.UTF_8).trimEnd()
     }
@@ -212,7 +212,7 @@ class UsbAdbClient(
         onLog: ((message: String) -> Unit)? = null,
         onProgress: ((transferredBytes: Long, totalBytes: Long) -> Unit)? = null,
     ) {
-        require(source.isFile) { "待传输文件不存在" }
+        require(source.isFile) { "File to transfer does not exist" }
         FileInputStream(source).use { input ->
             push(
                 input,
@@ -234,7 +234,7 @@ class UsbAdbClient(
         onProgress: ((transferredBytes: Long) -> Unit)? = null,
     ): Long {
         ensureConnected()
-        require(source.startsWith('/') && !source.contains("..")) { "无效的目标设备文件路径" }
+        require(source.startsWith('/') && !source.contains("..")) { "Invalid target device file path" }
         val stream = openService("sync:")
         val pending = ByteArrayOutputStream()
         var transferredBytes = 0L
@@ -251,9 +251,9 @@ class UsbAdbClient(
                     SYNC_DONE -> break
                     SYNC_FAIL -> {
                         val detail = response.second.toString(Charsets.UTF_8).trim()
-                        throw IOException(detail.ifBlank { "目标设备文件读取失败" })
+                        throw IOException(detail.ifBlank { "Failed to read file on target device" })
                     }
-                    else -> throw IOException("目标设备返回了无效的文件读取响应：${response.first}")
+                    else -> throw IOException("Target device returned an invalid file read response: ${response.first}")
                 }
             }
             destination.flush()
@@ -275,21 +275,21 @@ class UsbAdbClient(
         onProgress: ((transferredBytes: Long, totalBytes: Long) -> Unit)? = null,
     ) {
         ensureConnected()
-        require(destination.startsWith('/') && !destination.contains("..")) { "无效的目标路径" }
+        require(destination.startsWith('/') && !destination.contains("..")) { "Invalid target path" }
         require(
             destination != REMOTE_BASE64_FILE &&
                 destination != REMOTE_DECODED_FILE &&
                 !destination.startsWith(REMOTE_BASE64_PART_PREFIX) &&
                 !destination.startsWith(REMOTE_WIRE_PART_PREFIX),
         ) {
-            "目标路径与 ADB 传输临时文件冲突"
+            "Target path conflicts with the ADB transfer temp file"
         }
 
         setCacheMode775(temporaryDirectory)
         val removedCacheEntries = clearStaleLocalTransferCache()
         onLog?.invoke(
-            "本机 ADB 缓存目录固定为 ${temporaryDirectory.absolutePath}，权限=775，" +
-                "已清理残留=$removedCacheEntries 项",
+            "Local ADB cache directory is fixed to ${temporaryDirectory.absolutePath}, permissions=775, " +
+                "cleaned up $removedCacheEntries leftover entries",
         )
         val encodedPath = shellQuote(REMOTE_BASE64_FILE)
         val encodedPartGlob = "${shellQuote(REMOTE_BASE64_PART_PREFIX)}*"
@@ -303,10 +303,10 @@ class UsbAdbClient(
         // after the stale-cache cleanup above.
         val encodedFile = File(temporaryDirectory, LOCAL_BASE64_FILE_NAME)
         if (encodedFile.exists() && !encodedFile.delete()) {
-            throw IOException("无法清理本机旧 ADB 编码文件")
+            throw IOException("Failed to clean up old local ADB encoded file")
         }
         if (!encodedFile.createNewFile()) {
-            throw IOException("无法创建本机 ADB 编码文件")
+            throw IOException("Failed to create local ADB encoded file")
         }
         setCacheMode775(encodedFile)
         val localPartsDirectory = File(
@@ -315,11 +315,11 @@ class UsbAdbClient(
         )
         if (localPartsDirectory.exists() && !localPartsDirectory.deleteRecursively()) {
             encodedFile.delete()
-            throw IOException("无法清理本机旧 ADB 分片目录")
+            throw IOException("Failed to clean up old local ADB part directory")
         }
         if (!localPartsDirectory.mkdir()) {
             encodedFile.delete()
-            throw IOException("无法创建本机 ADB 分片目录")
+            throw IOException("Failed to create local ADB part directory")
         }
         setCacheMode775(localPartsDirectory)
         var preserveRemoteParts = false
@@ -342,7 +342,7 @@ class UsbAdbClient(
                 }
             }
             if (totalBytes >= 0L && sourceBytes != totalBytes) {
-                throw IOException("本地文件读取大小不一致：$sourceBytes/$totalBytes")
+                throw IOException("Local file read size mismatch: $sourceBytes/$totalBytes")
             }
             val restoredBytes = totalBytes.takeIf { it >= 0L } ?: sourceBytes
             val restoredSha256 = sourceDigest.digest().joinToString("") { byte ->
@@ -350,21 +350,21 @@ class UsbAdbClient(
             }
             val encodedBytes = encodedFile.length()
             onLog?.invoke(
-                "本机编码完成：原始=$restoredBytes 字节，GZIP+Base64=$encodedBytes 字节，" +
-                    "原始SHA-256=$restoredSha256",
+                "Local encoding complete: original=$restoredBytes bytes, GZIP+Base64=$encodedBytes bytes, " +
+                    "original SHA-256=$restoredSha256",
             )
             val localParts = splitIntoLocalPartFiles(encodedFile, localPartsDirectory)
             onLog?.invoke(
-                "本机真实分片已创建：${localParts.size} 个，每片最大=$BASE64_PART_BYTES 字节，" +
-                    "目录=${localPartsDirectory.absolutePath}",
+                "Local real parts created: ${localParts.size} parts, max $BASE64_PART_BYTES bytes each, " +
+                    "directory=${localPartsDirectory.absolutePath}",
             )
             if (!resumeRemoteParts) {
-                onLog?.invoke("清理目标设备上一次传输留下的临时分片")
+                onLog?.invoke("Cleaning up temp parts left on the target device from the last transfer")
                 val cleanup = shell(cleanupCommand)
                 if (cleanup.exitCode != 0) {
                     throw IOException(
-                        "目标设备传输临时文件清理失败" +
-                            cleanup.output.takeIf(String::isNotBlank)?.let { "：$it" }.orEmpty(),
+                        "Failed to clean up transfer temp files on target device" +
+                            cleanup.output.takeIf(String::isNotBlank)?.let { ": $it" }.orEmpty(),
                     )
                 }
             }
@@ -398,12 +398,12 @@ class UsbAdbClient(
                     reportPartProgress(transferred)
                 }
                 onLog?.invoke(
-                    "检查分片 ${partIndex + 1}/${localParts.size}：" +
-                        "${localPart.name}，本机=$partBytes 字节，目标=$remotePart",
+                    "Checking part ${partIndex + 1}/${localParts.size}: " +
+                        "${localPart.name}, local=$partBytes bytes, target=$remotePart",
                 )
                 if (checkRemote && remotePartMatches(localPart, remotePart)) {
                     onLog?.invoke(
-                        "分片 ${partIndex + 1}/${localParts.size} 远端大小和SHA-256一致，跳过传输",
+                        "Part ${partIndex + 1}/${localParts.size} matches remote size and SHA-256, skipping transfer",
                     )
                     reportProgress(partBytes)
                 } else {
@@ -430,8 +430,8 @@ class UsbAdbClient(
             }
             if (completedParts.isNotEmpty()) {
                 onLog?.invoke(
-                    "复用本次会话已完成分片 ${completedParts.size}/${localParts.size}，" +
-                        "跳过远端重复检查和重复发送",
+                    "Reusing ${completedParts.size}/${localParts.size} parts completed in this session, " +
+                        "skipping remote re-check and re-send",
                 )
             }
 
@@ -447,7 +447,7 @@ class UsbAdbClient(
 
             if (deferredParts.isNotEmpty()) {
                 onLog?.invoke(
-                    "后续分片已完成，开始处理延后的失败分片：" +
+                    "Later parts completed, starting deferred failed parts: " +
                         deferredParts.sorted().joinToString(",") { it.toString().padStart(5, '0') },
                 )
                 for (partIndex in deferredParts.toList().sorted()) {
@@ -455,10 +455,10 @@ class UsbAdbClient(
                 }
             }
             if (uploadedEncodedBytes != encodedBytes) {
-                throw IOException("Base64 分片传输大小不一致：$uploadedEncodedBytes/$encodedBytes")
+                throw IOException("Base64 part transfer size mismatch: $uploadedEncodedBytes/$encodedBytes")
             }
 
-            onLog?.invoke("全部 ${localParts.size} 个分片传输完成，开始按编号合并和校验")
+            onLog?.invoke("All ${localParts.size} parts transferred, merging and verifying by part number")
             val permissionMode = (mode and FILE_PERMISSION_MASK).toString(8).padStart(3, '0')
             val restore = shell(
                 "toybox cat $encodedPartGlob > $encodedPath && " +
@@ -471,12 +471,12 @@ class UsbAdbClient(
             )
             if (restore.exitCode != 0) {
                 throw IOException(
-                    "目标设备 Base64/GZIP 还原或文件完整性校验失败" +
-                        restore.output.takeIf(String::isNotBlank)?.let { "：$it" }.orEmpty(),
+                    "Target device Base64/GZIP restore or file integrity check failed" +
+                        restore.output.takeIf(String::isNotBlank)?.let { ": $it" }.orEmpty(),
                 )
             }
             onLog?.invoke(
-                "目标文件还原完成：大小=$restoredBytes 字节，SHA-256=$restoredSha256，路径=$destination",
+                "Target file restored: size=$restoredBytes bytes, SHA-256=$restoredSha256, path=$destination",
             )
             onProgress?.invoke(restoredBytes, restoredBytes)
         } catch (error: TransportException) {
@@ -485,7 +485,7 @@ class UsbAdbClient(
         } finally {
             encodedFile.delete()
             localPartsDirectory.deleteRecursively()
-            onLog?.invoke("本机编码文件和真实分片临时目录已清理")
+            onLog?.invoke("Local encoded file and real part temp directory cleaned up")
             if (!preserveRemoteParts) runCatching { shell(cleanupCommand) }
         }
     }
@@ -506,7 +506,7 @@ class UsbAdbClient(
                 parts += partFile
             }
         }
-        if (parts.isEmpty()) throw IOException("本机 ADB 分片结果为空")
+        if (parts.isEmpty()) throw IOException("Local ADB part result is empty")
         return parts
     }
 
@@ -531,9 +531,9 @@ class UsbAdbClient(
                 val sourceSha256 = sha256Hex(source)
                 rotateOutputRequest()
                 onLog?.invoke(
-                    "分片 $partNumber/$totalParts 建立独立 ADB Sync 传输并轮换 OUT 请求；" +
-                        "线上内容已随机化=${wirePart.tag}，原始=$sourceBytes 字节，线上=${wirePart.bytes.size} 字节" +
-                        if (attempt == 0) "" else "（重试 ${attempt + 1}/$BASE64_PART_PUSH_ATTEMPTS）",
+                    "Part $partNumber/$totalParts uses a dedicated ADB Sync transfer with rotating OUT requests; " +
+                        "on-wire content randomized=${wirePart.tag}, original=$sourceBytes bytes, on-wire=${wirePart.bytes.size} bytes" +
+                        if (attempt == 0) "" else "(retry ${attempt + 1}/$BASE64_PART_PUSH_ATTEMPTS)",
                 )
                 ByteArrayInputStream(wirePart.bytes).use { input ->
                     pushRaw(
@@ -543,9 +543,9 @@ class UsbAdbClient(
                         totalBytes = wirePart.bytes.size.toLong(),
                         onFrame = { frameNumber, frameCount, offset, dataBytes, adbPayloadBytes ->
                             onLog?.invoke(
-                                "分片 $partNumber/$totalParts 已完成内部帧 $frameNumber/$frameCount：" +
-                                    "offset=$offset，DATA=$dataBytes 字节，" +
-                                    "ADB payload=$adbPayloadBytes 字节",
+                                "Part $partNumber/$totalParts completed internal frame $frameNumber/$frameCount: " +
+                                    "offset=$offset, DATA=$dataBytes bytes, " +
+                                    "ADB payload=$adbPayloadBytes bytes",
                             )
                         },
                     ) { transferred, total ->
@@ -567,14 +567,14 @@ class UsbAdbClient(
                 )
                 if (normalize.exitCode != 0) {
                     throw IOException(
-                        "随机化分片还原或校验失败" +
-                            normalize.output.takeIf(String::isNotBlank)?.let { "：$it" }.orEmpty(),
+                        "Randomized part restore or verification failed" +
+                            normalize.output.takeIf(String::isNotBlank)?.let { ": $it" }.orEmpty(),
                     )
                 }
                 onProgress(sourceBytes)
                 onLog?.invoke(
-                    "分片 $partNumber/$totalParts 传输完成并已还原校验：" +
-                        "${source.name}，$sourceBytes 字节，SHA-256=$sourceSha256",
+                    "Part $partNumber/$totalParts transferred and restored/verified: " +
+                        "${source.name}, $sourceBytes bytes, SHA-256=$sourceSha256",
                 )
                 return
             } catch (error: IOException) {
@@ -582,21 +582,21 @@ class UsbAdbClient(
                 if (error is TransportException) {
                     val partName = destination.substringAfterLast('.')
                     onLog?.invoke(
-                        "分片 $partNumber/$totalParts USB transport 中断：${error.message.orEmpty()}",
+                        "Part $partNumber/$totalParts USB transport interrupted: ${error.message.orEmpty()}",
                     )
                     throw TransportException(
-                        "Base64分片${partName}传输中断：${error.message.orEmpty()}",
+                        "Base64 part ${partName} transfer interrupted: ${error.message.orEmpty()}",
                         error,
                         transferPartIndex = partName.toIntOrNull(),
                     )
                 }
                 onLog?.invoke(
-                    "分片 $partNumber/$totalParts 传输失败：${error.message.orEmpty()}",
+                    "Part $partNumber/$totalParts transfer failed: ${error.message.orEmpty()}",
                 )
                 if (attempt + 1 >= BASE64_PART_PUSH_ATTEMPTS) throw error
             }
         }
-        throw lastError ?: IOException("Base64 分片传输失败")
+        throw lastError ?: IOException("Base64 part transfer failed")
     }
 
     /**
@@ -647,7 +647,7 @@ class UsbAdbClient(
         try {
             Os.chmod(file.absolutePath, LOCAL_CACHE_MODE_775)
         } catch (error: Throwable) {
-            throw IOException("无法设置本机 ADB 缓存权限=775：${file.absolutePath}", error)
+            throw IOException("Failed to set local ADB cache permissions=775: ${file.absolutePath}", error)
         }
     }
 
@@ -718,9 +718,9 @@ class UsbAdbClient(
                     sendSyncPacket(stream, SYNC_DATA, buffer, count)
                 } catch (error: TransportException) {
                     throw TransportException(
-                        "Sync DATA内部帧$frameNumber/$frameCount 中断：" +
-                            "offset=$transferredBytes，DATA=$count，" +
-                            "ADB payload=$adbPayloadBytes；${error.message.orEmpty()}",
+                        "Sync DATA internal frame $frameNumber/$frameCount interrupted: " +
+                            "offset=$transferredBytes, DATA=$count, " +
+                            "ADB payload=$adbPayloadBytes; ${error.message.orEmpty()}",
                         error,
                     )
                 }
@@ -731,7 +731,7 @@ class UsbAdbClient(
             sendSyncDone(stream)
             val response = readSyncResponse(stream)
             if (response.first != SYNC_OKAY) {
-                throw IOException(response.second.ifBlank { "目标设备文件传输失败" })
+                throw IOException(response.second.ifBlank { "Target device file transfer failed" })
             }
             onProgress?.invoke(totalBytes, totalBytes)
         } finally {
@@ -767,7 +767,7 @@ class UsbAdbClient(
                         acknowledgeForeignMessage(message)
                     }
                     A_OKAY -> Unit
-                    else -> throw IOException("ADB 命令返回了异常数据")
+                    else -> throw IOException("ADB command returned abnormal data")
                 }
             }
         } finally {
@@ -799,7 +799,7 @@ class UsbAdbClient(
                     acknowledgeForeignMessage(response)
                 }
                 A_WRTE -> acknowledgeForeignMessage(response)
-                else -> throw IOException("ADB 服务握手失败：$name")
+                else -> throw IOException("ADB service handshake failed: $name")
             }
         }
     }
@@ -856,7 +856,7 @@ class UsbAdbClient(
         payload: ByteArray,
         payloadBytes: Int,
     ) {
-        require(id.length == 4 && payloadBytes in 0..payload.size) { "ADB Sync 数据无效" }
+        require(id.length == 4 && payloadBytes in 0..payload.size) { "Invalid ADB Sync data" }
         val header = ByteBuffer.allocate(SYNC_HEADER_BYTES)
             .order(ByteOrder.LITTLE_ENDIAN)
             .put(id.toByteArray(Charsets.US_ASCII))
@@ -892,17 +892,17 @@ class UsbAdbClient(
                     }
                     A_CLSE -> {
                         if (response.arg1 == stream.localId) {
-                            throw IOException("ADB 文件传输被目标设备中断")
+                            throw IOException("ADB file transfer interrupted by target device")
                         }
                         acknowledgeForeignMessage(response)
                     }
                     A_WRTE -> {
                         if (response.arg1 == stream.localId) {
-                            throw IOException("ADB 文件传输收到未预期的数据报文")
+                            throw IOException("ADB file transfer received an unexpected data packet")
                         }
                         acknowledgeForeignMessage(response)
                     }
-                    else -> throw IOException("ADB 文件传输返回了异常报文")
+                    else -> throw IOException("ADB file transfer returned an abnormal packet")
                 }
             }
         }
@@ -919,7 +919,7 @@ class UsbAdbClient(
                 val idBytes = ByteArray(4).also(header::get)
                 val length = header.int
                 if (length !in 0..MAX_SYNC_FRAME_BYTES) {
-                    throw IOException("ADB Sync 数据长度无效：$length")
+                    throw IOException("Invalid ADB Sync data length: $length")
                 }
                 val packetBytes = SYNC_HEADER_BYTES + length
                 if (buffered.size >= packetBytes) {
@@ -944,12 +944,12 @@ class UsbAdbClient(
                 }
                 A_CLSE -> {
                     if (message.arg1 == stream.localId) {
-                        throw IOException("ADB 文件传输响应提前结束")
+                        throw IOException("ADB file transfer response ended early")
                     }
                     acknowledgeForeignMessage(message)
                 }
                 A_OKAY -> Unit
-                else -> throw IOException("ADB 文件传输响应无效")
+                else -> throw IOException("Invalid ADB file transfer response")
             }
         }
     }
@@ -995,7 +995,7 @@ class UsbAdbClient(
         val dataLength = buffer.int
         val checksum = buffer.int
         val magic = buffer.int
-        if (dataLength !in 0..USB_ADB_MAX_PAYLOAD_BYTES) throw IOException("ADB 数据长度无效：$dataLength")
+        if (dataLength !in 0..USB_ADB_MAX_PAYLOAD_BYTES) throw IOException("Invalid ADB data length: $dataLength")
         val data = ByteArray(dataLength)
         if (data.isNotEmpty()) readFully(data, timeoutMs)
         return AdbMessage(command, arg0, arg1, dataLength, checksum, magic, data)
@@ -1008,7 +1008,7 @@ class UsbAdbClient(
                     (command == A_AUTH ||
                         (command == A_CNXN && arg0 >= USB_ADB_SKIP_CHECKSUM_VERSION))
                 runCatching { message.validateOrThrow(skipChecksum || checksumlessHandshake) }
-                    .getOrElse { throw IOException("ADB 报文校验失败", it) }
+                    .getOrElse { throw IOException("ADB packet verification failed", it) }
                 if (checksumlessHandshake) skipChecksum = true
             }
     }
@@ -1029,15 +1029,15 @@ class UsbAdbClient(
         phase: String,
     ) {
         require(startOffset >= 0 && byteCount >= 0 && startOffset + byteCount <= source.size) {
-            "无效的 USB ADB 写入范围"
+            "Invalid USB ADB write range"
         }
-        require(byteCount > 0) { "USB ADB 写入数据为空" }
+        require(byteCount > 0) { "USB ADB write data is empty" }
 
         // A timed-out native request may still be queued after cancel(). Never
         // let a new request reuse its ByteBuffer: a late native completion would
         // otherwise advance the new frame's position (for example 24 -> 1536).
         val buffer = outputBuffer
-        require(byteCount <= buffer.capacity()) { "USB ADB 写入超出缓冲区容量" }
+        require(byteCount <= buffer.capacity()) { "USB ADB write exceeds buffer capacity" }
         buffer.clear()
         buffer.put(source, startOffset, byteCount)
         buffer.flip()
@@ -1046,7 +1046,7 @@ class UsbAdbClient(
             request.clientData = phase
             if (!request.queue(buffer)) {
                 throw TransportException(
-                    "USB ADB OUT 请求入队失败：phase=$phase，bytes=$byteCount，" +
+                    "Failed to enqueue USB ADB OUT request: phase=$phase, bytes=$byteCount, " +
                         "endpoint=0x${outputEndpoint.address.toString(16)}",
                 )
             }
@@ -1055,8 +1055,8 @@ class UsbAdbClient(
             val completedBytes = buffer.position()
             if (completedBytes != byteCount) {
                 throw TransportException(
-                    "USB ADB OUT 写入不完整：phase=$phase，" +
-                        "completed=$completedBytes/$byteCount，" +
+                    "USB ADB OUT write incomplete: phase=$phase, " +
+                        "completed=$completedBytes/$byteCount, " +
                         "endpoint=0x${outputEndpoint.address.toString(16)}",
                 )
             }
@@ -1072,20 +1072,20 @@ class UsbAdbClient(
         } catch (_: TimeoutException) {
             val drained = cancelAndDrainRequest(request)
             outputRequestQueued = !drained
-            val result = if (drained) "已取消并出队" else "取消后未出队，需重建连接"
+            val result = if (drained) "cancelled and dequeued" else "not dequeued after cancel, connection must be rebuilt"
             throw TransportException(
-                "USB ADB OUT 请求超时：phase=$phase，bytes=$byteCount；$result",
+                "USB ADB OUT request timed out: phase=$phase, bytes=$byteCount; $result",
             )
         } catch (error: BufferOverflowException) {
             outputRequestQueued = false
-            throw TransportException("USB ADB OUT 完成长度异常，旧请求已出队", error)
+            throw TransportException("USB ADB OUT completion length abnormal, old request already dequeued", error)
         } catch (error: IllegalArgumentException) {
             // UsbRequest.dequeue() clears its queued flag before advancing the
             // ByteBuffer position, so this request is already safe to replace.
             outputRequestQueued = false
-            throw TransportException("USB ADB OUT 完成缓冲区异常，旧请求已出队", error)
+            throw TransportException("USB ADB OUT completion buffer abnormal, old request already dequeued", error)
         } ?: run {
-            throw TransportException("USB ADB OUT 请求失败或设备已断开，需重建连接")
+            throw TransportException("USB ADB OUT request failed or device disconnected, connection must be rebuilt")
         }
         if (completed === request) {
             outputRequestQueued = false
@@ -1093,15 +1093,15 @@ class UsbAdbClient(
         }
         val drained = cancelAndDrainRequest(request)
         outputRequestQueued = !drained
-        throw TransportException("USB ADB OUT 返回了未知请求，需重建连接")
+        throw TransportException("USB ADB OUT returned an unknown request, connection must be rebuilt")
     }
 
     /** Give each file part a fresh OUT request and an independent native buffer. */
     private fun rotateOutputRequest() {
         if (outputRequestQueued) {
-            throw TransportException("USB ADB OUT 请求仍在队列，禁止开始新分片")
+            throw TransportException("USB ADB OUT request still queued, starting a new part is not allowed")
         }
-        replaceOutputRequest("USB ADB OUT 分片请求初始化失败")
+        replaceOutputRequest("Failed to initialize USB ADB OUT part request")
     }
 
     private fun replaceOutputRequest(errorMessage: String) {
@@ -1142,13 +1142,13 @@ class UsbAdbClient(
         byteCount: Int,
         timeoutMs: Int,
     ): Int {
-        require(byteCount <= inputBuffer.capacity()) { "USB ADB 读取超出缓冲区容量" }
+        require(byteCount <= inputBuffer.capacity()) { "USB ADB read exceeds buffer capacity" }
         inputBuffer.clear()
         inputBuffer.limit(byteCount)
         try {
             inputRequest.clientData = inputBuffer
             if (!inputRequest.queue(inputBuffer)) {
-                throw TransportException("USB ADB IN 请求入队失败")
+                throw TransportException("Failed to enqueue USB ADB IN request")
             }
             inputRequestQueued = true
             val completed = try {
@@ -1157,19 +1157,19 @@ class UsbAdbClient(
                 val drained = cancelAndDrainRequest(inputRequest)
                 inputRequestQueued = !drained
                 if (drained) replaceInputRequest()
-                val result = if (drained) "已取消并出队" else "取消后未出队，需重建连接"
-                throw TransportException("USB ADB IN 请求超时或设备已断开；$result")
+                val result = if (drained) "cancelled and dequeued" else "not dequeued after cancel, connection must be rebuilt"
+                throw TransportException("USB ADB IN request timed out or device disconnected; $result")
             }
             if (completed !== inputRequest) {
                 val drained = cancelAndDrainRequest(inputRequest)
                 inputRequestQueued = !drained
                 if (drained) replaceInputRequest()
-                throw TransportException("USB ADB IN 返回了未知请求，需重建连接")
+                throw TransportException("USB ADB IN returned an unknown request, connection must be rebuilt")
             }
             inputRequestQueued = false
             val completedBytes = inputBuffer.position()
             if (completedBytes <= 0 || completedBytes > byteCount) {
-                throw TransportException("USB ADB IN 读取长度无效：$completedBytes/$byteCount")
+                throw TransportException("Invalid USB ADB IN read length: $completedBytes/$byteCount")
             }
             inputBuffer.flip()
             inputBuffer.get(destination, startOffset, completedBytes)
@@ -1183,7 +1183,7 @@ class UsbAdbClient(
         val replacement = UsbRequest()
         if (!replacement.initialize(connection, inputEndpoint)) {
             replacement.close()
-            throw TransportException("USB ADB IN 恢复请求初始化失败，需重建连接")
+            throw TransportException("Failed to initialize USB ADB IN recovery request, connection must be rebuilt")
         }
         val previous = inputRequest
         inputRequest = replacement
@@ -1194,7 +1194,7 @@ class UsbAdbClient(
     }
 
     private fun ensureConnected() {
-        if (!connected) throw IOException("目标设备尚未建立 ADB 连接")
+        if (!connected) throw IOException("Target device has not established an ADB connection yet")
     }
 
     override fun close() {

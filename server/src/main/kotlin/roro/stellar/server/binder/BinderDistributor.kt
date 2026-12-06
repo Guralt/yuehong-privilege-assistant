@@ -127,9 +127,9 @@ object BinderDistributor {
             DeviceIdleControllerApis.addPowerSaveTempWhitelistApp(
                 packageName, 30_000L, userId, 316, "shell"
             )
-            LOGGER.v("已将用户 %d 的 %s 加入省电临时白名单 30 秒", userId, packageName)
+            LOGGER.v("Added %s of user %d to the battery optimization temporary whitelist for 30 seconds", userId, packageName)
         } catch (tr: Throwable) {
-            LOGGER.e(tr, "将用户 %d 的 %s 加入省电临时白名单失败", userId, packageName)
+            LOGGER.e(tr, "Failed to add %s of user %d to the battery optimization temporary whitelist", userId, packageName)
         }
 
         val name = "$packageName$providerSuffix"
@@ -139,13 +139,13 @@ object BinderDistributor {
         try {
             provider = ActivityManagerApis.getContentProviderExternal(name, userId, token, name)
             if (provider == null) {
-                LOGGER.e("%sProvider 为 null：%s，userId=%d", logPrefix, name, userId)
+                LOGGER.e("%sProvider is null: %s, userId=%d", logPrefix, name, userId)
                 return false
             }
             if (!provider.asBinder().pingBinder()) {
-                LOGGER.e("%sProvider 已失效：%s，userId=%d", logPrefix, name, userId)
+                LOGGER.e("%sProvider is invalid: %s, userId=%d", logPrefix, name, userId)
                 if (retry && onRetry != null) {
-                    LOGGER.w("准备重试向用户 %d 的 %s 发送 %sBinder", userId, packageName, logPrefix)
+                    LOGGER.w("Retrying sending %sBinder to %s of user %d", userId, packageName, logPrefix)
                     Thread.sleep(300)
                     onRetry()
                 }
@@ -157,26 +157,26 @@ object BinderDistributor {
 
             val reply = IContentProviderUtils.callCompat(provider, null, name, "sendBinder", null, extra)
             if (reply != null) {
-                LOGGER.i("已向用户 %d 的应用 %s 发送 %sBinder", userId, packageName, logPrefix)
+                LOGGER.i("Sent %sBinder to app %s of user %d", userId, packageName, logPrefix)
                 return true
             }
 
-            LOGGER.w("向用户 %d 的应用 %s 发送 %sBinder 失败：Provider 返回 null", userId, packageName, logPrefix)
+            LOGGER.w("Failed to send %sBinder to app %s of user %d: Provider returned null", userId, packageName, logPrefix)
             if (retry && onRetry != null) {
-                LOGGER.w("准备重试向用户 %d 的应用 %s 发送 %sBinder", userId, packageName, logPrefix)
+                LOGGER.w("Retrying sending %sBinder to app %s of user %d", userId, packageName, logPrefix)
                 Thread.sleep(300)
                 onRetry()
             }
             return false
         } catch (tr: Throwable) {
-            LOGGER.e(tr, "向用户 %d 的应用 %s 发送 %sBinder 失败", userId, packageName, logPrefix)
+            LOGGER.e(tr, "Failed to send %sBinder to app %s of user %d", userId, packageName, logPrefix)
             return false
         } finally {
             if (provider != null) {
                 try {
                     ActivityManagerApis.removeContentProviderExternal(name, token)
                 } catch (tr: Throwable) {
-                    LOGGER.w(tr, "移除 ContentProvider 失败：%s", name)
+                    LOGGER.w(tr, "Failed to remove ContentProvider: %s", name)
                 }
             }
         }

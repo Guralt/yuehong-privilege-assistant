@@ -185,7 +185,7 @@ class AdbKey(private val adbKeyStore: AdbKeyStore, name: String) {
             private val alias = "key"
 
             override fun chooseClientAlias(keyTypes: Array<out String>, issuers: Array<out Principal>?, socket: Socket?): String? {
-                Log.d(TAG, "选择客户端别名: keyType=${keyTypes.contentToString()}, issuers=${issuers?.contentToString()}")
+                Log.d(TAG, "Selecting client alias: keyType=${keyTypes.contentToString()}, issuers=${issuers?.contentToString()}")
                 for (keyType in keyTypes) {
                     if (keyType == "RSA") return alias
                 }
@@ -193,12 +193,12 @@ class AdbKey(private val adbKeyStore: AdbKeyStore, name: String) {
             }
 
             override fun getCertificateChain(alias: String?): Array<X509Certificate>? {
-                Log.d(TAG, "获取证书链: alias=$alias")
+                Log.d(TAG, "Getting certificate chain: alias=$alias")
                 return if (alias == this.alias) arrayOf(certificate) else null
             }
 
             override fun getPrivateKey(alias: String?): PrivateKey? {
-                Log.d(TAG, "获取私钥: alias=$alias")
+                Log.d(TAG, "Getting private key: alias=$alias")
                 return if (alias == this.alias) privateKey else null
             }
 
@@ -271,7 +271,7 @@ class PreferenceAdbKeyStore(private val preference: SharedPreferences) : AdbKeyS
         } catch (error: Exception) {
             // Preserve the stored key. A read/decode failure is not permission
             // to discard the shared ADB identity and silently generate another.
-            throw IOException("ADB 密钥记录读取失败：${error.message ?: error.javaClass.simpleName}", error)
+            throw IOException("Failed to read ADB key record: ${error.message ?: error.javaClass.simpleName}", error)
         }
     }
 }

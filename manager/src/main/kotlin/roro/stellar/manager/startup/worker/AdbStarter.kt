@@ -39,7 +39,7 @@ object AdbStarter {
                     activePort = newPort
                     break
                 } catch (e: Exception) {
-                    Log.w(TAG, "ADB 端口切换尝试 ${attempt + 1}/$maxRetries 失败", e)
+                    Log.w(TAG, "ADB port switch attempt ${attempt + 1}/$maxRetries failed", e)
                     if (attempt < maxRetries - 1) {
                         delay(1000L * (1 shl attempt))
                     }
@@ -58,7 +58,7 @@ object AdbStarter {
                 // shell stream 关闭是正常的（服务进程已 fork）
                 return true
             } catch (e: Exception) {
-                Log.w(TAG, "ADB 启动尝试 ${attempt + 1}/$maxRetries 失败", e)
+                Log.w(TAG, "ADB start attempt ${attempt + 1}/$maxRetries failed", e)
                 if (attempt < maxRetries - 1) {
                     delay(1000L * (1 shl attempt)) // 1s, 2s, 4s, 8s
                 }

@@ -18,13 +18,13 @@ object FollowStellarStartupExt {
     fun schedule(binder: Binder?, configManager: ConfigManager) {
         for ((uid, entry) in configManager.packages) {
             if (entry.permissions[PERMISSION_FOLLOW_STARTUP] != ConfigManager.FLAG_GRANTED) {
-                LOGGER.v("跳过 uid=%d 的跟随启动：未授予跟随启动权限", uid)
+                LOGGER.v("Skipping follow-startup for uid=%d: follow-startup permission not granted", uid)
                 continue
             }
 
             if (entry.permissions[StellarApiConstants.PERMISSION_STELLAR] != ConfigManager.FLAG_GRANTED) {
                 LOGGER.w(
-                    "uid=%d 已授予跟随启动，但基础 Stellar 权限未授予；仍会发送启动广播",
+                    "uid=%d has follow-startup granted but base Stellar permission not granted; startup broadcast will still be sent",
                     uid
                 )
             }
@@ -38,7 +38,7 @@ object FollowStellarStartupExt {
                 )
                 if (!binderSent) {
                     LOGGER.w(
-                        "向 %s 预发送 Binder 失败，仍继续发送跟随启动广播",
+                        "Failed to pre-send Binder to %s, continuing to send follow-startup broadcast",
                         packageName
                     )
                 }
@@ -58,7 +58,7 @@ object FollowStellarStartupExt {
     ) {
         val userId = UserHandleCompat.getUserId(uid)
         LOGGER.i(
-            "发送跟随启动广播：packageName=%s，uid=%d，userId=%d，action=%s",
+            "Sending follow-startup broadcast: packageName=%s, uid=%d, userId=%d, action=%s",
             packageName,
             uid,
             userId,
@@ -75,7 +75,7 @@ object FollowStellarStartupExt {
                 null, -1, null, true, false, userId
             )
             LOGGER.i(
-                "跟随启动广播已提交：packageName=%s，uid=%d，action=%s",
+                "Follow-startup broadcast submitted: packageName=%s, uid=%d, action=%s",
                 packageName,
                 uid,
                 action
@@ -83,7 +83,7 @@ object FollowStellarStartupExt {
         } catch (tr: Throwable) {
             LOGGER.e(
                 tr,
-                "跟随启动广播发送失败：packageName=%s，uid=%d，action=%s",
+                "Failed to send follow-startup broadcast: packageName=%s, uid=%d, action=%s",
                 packageName,
                 uid,
                 action

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">月虹提权助手</string>
+    <string name="app_name">Yuehong Privilege Assistant</string>
     <string name="local_adb">Local ADB</string>
     <string name="local_adb_subtitle">A secure, controlled Stellar Shell workspace</string>
     <string name="shizuku_page_title">Activate Stellar</string>

@@ -93,13 +93,13 @@ class StageTrackerTest {
         // 模拟校准阶段跑了 30 秒
         for (ms in 0L..30_000L step 1_000L) {
             val p = t.progress(ms)
-            assertTrue("进度回退了: $p < $last", p >= last)
-            assertTrue("进度越界: $p", p in 0f..1f)
+            assertTrue("Progress went backwards: $p < $last", p >= last)
+            assertTrue("Progress out of bounds: $p", p in 0f..1f)
             last = p
         }
-        assertTrue("长时间执行后进度仍为 0", last > 0f)
+        assertTrue("Progress is still 0 after a long run", last > 0f)
         // 单阶段权重 13%，封顶 90% → 不应超过 13%
-        assertTrue("单阶段进度超出上限: $last", last <= 0.14f)
+        assertTrue("Single-stage progress exceeded the limit: $last", last <= 0.14f)
     }
 
     @Test
@@ -113,7 +113,7 @@ class StageTrackerTest {
         t.finish(5, 21_000L)
         val after = t.progress(21_000L)
         assertTrue(
-            "失败收尾导致进度回退: $after < $before",
+            "Failed finish caused progress to go backwards: $after < $before",
             after >= before - 0.0001f,
         )
     }
@@ -125,7 +125,7 @@ class StageTrackerTest {
         val before = t.progress(10_000L)
         t.stop(11_000L)
         val after = t.progress(11_000L)
-        assertTrue("停止导致进度回退: $after < $before", after >= before - 0.0001f)
+        assertTrue("Stop caused progress to go backwards: $after < $before", after >= before - 0.0001f)
     }
 
     @Test

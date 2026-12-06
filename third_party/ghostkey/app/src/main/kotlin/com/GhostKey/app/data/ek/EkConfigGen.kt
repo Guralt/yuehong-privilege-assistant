@@ -24,7 +24,7 @@ object EkConfigGen {
      * 但锚点缺失直接拒绝（require），与上游一致。
      */
     fun emitCfgBlob(syms: Map<String, Long>, off: EkOffsets, m: EkMeasured): ByteArray {
-        require(ANCHOR_SYMBOLS.all { (syms[it] ?: 0L) != 0L }) { "kallsyms 缺 cred 锚点符号" }
+        require(ANCHOR_SYMBOLS.all { (syms[it] ?: 0L) != 0L }) { "kallsyms missing cred anchor symbols" }
         val timerSym = syms["do_timer_create"] ?: 0L
         val staticTimer = if (timerSym != 0L) timerSym + m.timerSiteOffset.toLong() else 0L
         val u64 = listOf(
@@ -67,7 +67,7 @@ object EkConfigGen {
             m.lockers.toLong(),
             m.vmaCount,
         )
-        require(u64.size == 38) { "字段数应为 38，实际 ${u64.size}" }
+        require(u64.size == 38) { "Field count should be 38, got ${u64.size}" }
         val ev = intArrayOf(m.evCacheAlloc, m.evCacheFree, m.evPageFree, m.evPageAlloc, m.evPcpuDrain)
         val out = java.io.ByteArrayOutputStream()
         out.write(CFG_MAGIC.toByteArray(Charsets.US_ASCII))

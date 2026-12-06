@@ -36,7 +36,7 @@ class ShizukuUserServiceRecord(
                 try {
                     block(callbacks.getBroadcastItem(i))
                 } catch (e: Exception) {
-                    LOGGER.w(e, "广播 $action 失败")
+                    LOGGER.w(e, "Failed to broadcast $action")
                 }
             }
         } finally {

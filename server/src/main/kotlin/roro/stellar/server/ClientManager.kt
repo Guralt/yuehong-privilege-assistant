@@ -44,7 +44,7 @@ open class ClientManager(
         }
 
         addToMaps(record)
-        LOGGER.i("创建 Shizuku 客户端记录: uid=%d, pid=%d, package=%s", uid, pid, packageName)
+        LOGGER.i("Created Shizuku client record: uid=%d, pid=%d, package=%s", uid, pid, packageName)
         return record
     }
 
@@ -54,17 +54,17 @@ open class ClientManager(
 
         try {
             application.asBinder().linkToDeath({
-                LOGGER.i("Shizuku 客户端死亡: uid=%d, pid=%d", uid, pid)
+                LOGGER.i("Shizuku client died: uid=%d, pid=%d", uid, pid)
                 record.shizukuApplication = null
                 if (record.client == null) {
                     removeFromMaps(record)
                 }
             }, 0)
         } catch (e: RemoteException) {
-            LOGGER.w(e, "attachShizukuApplication: linkToDeath 失败")
+            LOGGER.w(e, "attachShizukuApplication: linkToDeath failed")
         }
 
-        LOGGER.i("附加 Shizuku 应用: uid=%d, pid=%d", uid, pid)
+        LOGGER.i("Attached Shizuku app: uid=%d, pid=%d", uid, pid)
         return record
     }
 
@@ -75,11 +75,11 @@ open class ClientManager(
         requiresPermission: Boolean = false
     ): ClientRecord {
         val clientRecord = findClient(callingUid, callingPid)
-            ?: throw IllegalStateException("非已连接的客户端").also {
+            ?: throw IllegalStateException("Not a connected client").also {
                 LOGGER.w("Caller (uid %d, pid %d) is not an attached client", callingUid, callingPid)
             }
         if (requiresPermission && clientRecord.allowedMap[PERMISSION_STELLAR] != true) {
-            throw SecurityException("调用者没有权限")
+            throw SecurityException("Caller has no permission")
         }
         return clientRecord
     }
@@ -96,13 +96,13 @@ open class ClientManager(
         val oldConfig = configManager.findOldConfigByPackageName(uid, packageName)
         if (oldConfig != null) {
             val (oldUid, _) = oldConfig
-            LOGGER.i("检测到应用重装: %s 的 UID 从 %d 变为 %d，删除旧配置并创建新配置", packageName, oldUid, uid)
+            LOGGER.i("App reinstall detected: %s UID changed from %d to %d, deleting old config and creating a new one", packageName, oldUid, uid)
             configManager.remove(oldUid)
         }
 
         var entry = configManager.find(uid)
         if (entry == null) {
-            LOGGER.i("为新 UID 创建配置: uid=%d, package=%s", uid, packageName)
+            LOGGER.i("Created config for new UID: uid=%d, package=%s", uid, packageName)
             configManager.createConfigWithAllPermissions(uid, packageName)
             entry = configManager.find(uid)
         }
@@ -110,29 +110,29 @@ open class ClientManager(
         LOGGER.i("addClient: uid=%d, pid=%d, package=%s, configEntry=%s",
             uid, pid, packageName, if (entry != null) "found" else "null")
         if (entry != null) {
-            LOGGER.i("加载权限配置: uid=%d, permissions=%s", uid, entry.permissions.toString())
+            LOGGER.i("Loaded permission config: uid=%d, permissions=%s", uid, entry.permissions.toString())
             for (permission in entry.permissions) {
                 clientRecord.allowedMap[permission.key] = permission.value == ConfigManager.FLAG_GRANTED
             }
         } else {
-            LOGGER.w("未找到 uid=%d 的配置条目，需要重新申请权限", uid)
+            LOGGER.w("No config entry found for uid=%d, permission needs to be requested again", uid)
         }
-        LOGGER.i("客户端记录创建完成: uid=%d, allowedMap=%s", uid, clientRecord.allowedMap.toString())
+        LOGGER.i("Client record created: uid=%d, allowedMap=%s", uid, clientRecord.allowedMap.toString())
 
         val binder = client.asBinder()
         val deathRecipient = DeathRecipient {
-            LOGGER.i("客户端死亡回调: uid=%d, pid=%d, package=%s", uid, pid, packageName)
+            LOGGER.i("Client death callback: uid=%d, pid=%d, package=%s", uid, pid, packageName)
             removeFromMaps(clientRecord)
         }
         try {
             binder.linkToDeath(deathRecipient, 0)
         } catch (e: RemoteException) {
-            LOGGER.w(e, "addClient: linkToDeath 失败")
+            LOGGER.w(e, "addClient: linkToDeath failed")
             return null
         }
 
         addToMaps(clientRecord)
-        LOGGER.i("客户端记录已添加: uid=%d, pid=%d, 当前客户端总数=%d", uid, pid, clientsByKey.size)
+        LOGGER.i("Client record added: uid=%d, pid=%d, total clients=%d", uid, pid, clientsByKey.size)
         return clientRecord
     }
 

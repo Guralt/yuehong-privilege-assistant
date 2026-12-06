@@ -183,7 +183,7 @@ class ShizukuServiceIntercept(
 
     override fun getSELinuxContext(): String? {
         enforceCallingPermission("getSELinuxContext")
-        return callback.serviceSeLinuxContext ?: throw IllegalStateException("无法获取 SELinux 上下文")
+        return callback.serviceSeLinuxContext ?: throw IllegalStateException("Failed to get SELinux context")
     }
 
     override fun getSystemProperty(name: String?, defaultValue: String?): String {
@@ -303,9 +303,9 @@ class ShizukuServiceIntercept(
 
         try {
             application.bindApplication(reply)
-            Log.i(TAG, "bindApplication 成功: uid=$callingUid, pid=$callingPid, granted=$hasPermission")
+            Log.i(TAG, "bindApplication succeeded: uid=$callingUid, pid=$callingPid, granted=$hasPermission")
         } catch (e: Throwable) {
-            Log.w(TAG, "bindApplication 失败", e)
+            Log.w(TAG, "bindApplication failed", e)
         }
     }
 
@@ -368,11 +368,11 @@ class ShizukuServiceIntercept(
 
         val uidRecords = clientManager.findClients(uid).filter { it.shizukuApplication != null }
         if (uidRecords.isEmpty()) {
-            Log.w(TAG, "notifyPermissionResult: 未找到 uid=$uid, pid=$pid 的可用客户端")
+            Log.w(TAG, "notifyPermissionResult: no available client found for uid=$uid, pid=$pid")
             return
         }
 
-        Log.w(TAG, "notifyPermissionResult: 未命中 pid=$pid，回退为 uid=$uid 广播 ${uidRecords.size} 个客户端")
+        Log.w(TAG, "notifyPermissionResult: pid=$pid not matched, falling back to broadcasting to ${uidRecords.size} clients for uid=$uid")
         uidRecords.forEach { record ->
             record.dispatchShizukuPermissionResult(
                 requestCode,

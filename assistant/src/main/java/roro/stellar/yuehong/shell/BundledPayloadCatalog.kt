@@ -28,8 +28,8 @@ data class BundledPayload(
     val label: String
         get() = buildString {
             append(displayName.ifBlank { library })
-            if (!kernelVersion.isNullOrBlank()) append(" · 内核 ").append(kernelVersion)
-            if (kernelUnknown) append(" · 内核未知")
+            if (!kernelVersion.isNullOrBlank()) append(" · Kernel ").append(kernelVersion)
+            if (kernelUnknown) append(" · Kernel unknown")
             if (buildId.isNotBlank()) append(" · ").append(buildId)
             append("\n").append(library)
         }
