@@ -7,10 +7,14 @@ jobs:
     steps:
       - name: List SDK contents
         run: |
-          ls /usr/local/lib/android/sdk/
-          echo "--- sdkmanager version ---"
-          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --version
-          echo "--- installed ---"
-          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --list_installed 2>/dev/null | head -40
-          echo "--- available platforms/ndk/cmake/build-tools ---"
-          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -iE "platforms;android-3|ndk;|cmake;|build-tools;3" | head -60
+          echo "--- installed platforms ---"
+          ls /usr/local/lib/android/sdk/platforms/
+          echo "--- installed ndk ---"
+          ls /usr/local/lib/android/sdk/ndk/
+          echo "--- installed cmake ---"
+          ls /usr/local/lib/android/sdk/cmake/
+          echo "--- try installing android-37 + ndk 29.0.13113456 ---"
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
+          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-37" "ndk;29.0.13113456" "cmake;3.22.1" 2>&1 | tail -5
+          echo "--- after install ---"
+          ls /usr/local/lib/android/sdk/platforms/ /usr/local/lib/android/sdk/ndk/ /usr/local/lib/android/sdk/cmake/
