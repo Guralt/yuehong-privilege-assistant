@@ -23,16 +23,25 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # ubuntu-latest already ships an Android SDK (ANDROID_HOME is preset).
-      # android-actions/setup-android@v3 fails here because its default
-      # package list includes the long-removed 'tools' package, so install
-      # the exact packages this project needs with the preinstalled sdkmanager.
+      # ubuntu-latest already ships an Android SDK (ANDROID_HOME is preset)
+      # with platforms android-37.x, build-tools 36.0.0 and CMake 3.31.5
+      # (which satisfies the project's "3.22.1+" requirement). Do NOT ask
+      # sdkmanager for "platforms;android-37": that package path no longer
+      # exists in the SDK repository. The project pins NDK 29.0.13113456
+      # (NDK r29), which the repository also no longer lists, so fetch that
+      # exact revision directly from Google instead.
       - name: Install SDK packages
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          ls "$ANDROID_HOME/cmdline-tools/"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-37" "build-tools;36.0.0" "ndk;29.0.13113456" "cmake;3.22.1"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          if [ ! -d "$ANDROID_HOME/ndk/29.0.13113456" ]; then
+            curl -fL -o /tmp/android-ndk-r29-linux.zip https://dl.google.com/android/repository/android-ndk-r29-linux.zip
+            unzip -q /tmp/android-ndk-r29-linux.zip -d /tmp
+            mv /tmp/android-ndk-r29 "$ANDROID_HOME/ndk/29.0.13113456"
+            rm /tmp/android-ndk-r29-linux.zip
+          fi
+          ls "$ANDROID_HOME/ndk/"
+          cat "$ANDROID_HOME/ndk/29.0.13113456/source.properties"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.13113456" >> "$GITHUB_ENV"
 
       - name: Set up Rust
